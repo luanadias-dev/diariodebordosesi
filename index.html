@@ -26,7 +26,6 @@
         max-width: 180px;
       }
     }
-    /* Evita zoom automático no iPhone/Android ao tocar em inputs e selects */
     @media (max-width: 639px) {
       input, select, textarea {
         font-size: 16px !important;
@@ -41,7 +40,7 @@
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pb-3 border-b border-slate-100">
         
-        <!-- Grade Responsiva para as 4 Logos (2x2 no celular, linha única no computador) -->
+        <!-- Grade Responsiva para as 4 Logos -->
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-items-center justify-center sm:justify-start gap-2.5 sm:gap-4 w-full sm:w-auto logo-box" id="header-logos">
           <div class="flex items-center justify-center bg-blue-600 text-white px-2.5 py-1.5 rounded-lg font-extrabold tracking-tight text-xs sm:text-sm shadow-sm text-center" id="logo-slot-1">
             <span>DIGITANDO O FUTURO</span>
@@ -163,7 +162,7 @@
       <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Painel Exclusivo da Administradora</span>
-          <h2 class="text-base sm:text-lg font-bold leading-snug">Gestão de Planilhas, APIs Google Sheets e Logomarcas</h2>
+          <h2 class="text-base sm:text-lg font-bold leading-snug">Gestão de Planilhas, Status das APIs e Logomarcas</h2>
         </div>
         <button onclick="sairAdmin()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg border border-slate-700 text-center">
           Voltar ao Diário / Bloquear Painel
@@ -173,22 +172,22 @@
       <!-- Sub-navegação Admin -->
       <div class="flex flex-col sm:flex-row gap-2 border-b border-slate-200 pb-3">
         <button onclick="mudarSubAbaAdmin('planilhas')" id="tab-btn-planilhas" class="w-full sm:w-auto px-4 py-2.5 rounded-lg text-xs font-bold bg-blue-700 text-white text-left sm:text-center">
-          1. Planilhas por Escola (Local / Excel)
+          1. Histórico Local deste Dispositivo (.CSV)
         </button>
         <button onclick="mudarSubAbaAdmin('apis')" id="tab-btn-apis" class="w-full sm:w-auto px-4 py-2.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 text-left sm:text-center">
-          2. Configurar APIs Google Sheets (1 por Escola)
+          2. Conferir APIs Integradas no Código
         </button>
         <button onclick="mudarSubAbaAdmin('logos')" id="tab-btn-logos" class="w-full sm:w-auto px-4 py-2.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 text-left sm:text-center">
-          3. Configurar Logos & Gerar Arquivo Final
+          3. Configurar Logos & Baixar HTML Final
         </button>
       </div>
 
-      <!-- SUB-ABA A: PLANILHAS POR ESCOLA -->
+      <!-- SUB-ABA A: PLANILHAS POR ESCOLA (LOCAL) -->
       <div id="admin-sub-planilhas" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex flex-wrap gap-1.5" id="filtro-escolas-admin"></div>
           <button onclick="exportarCSVAtivo()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">
-            Exportar Planilha da Escola (.CSV / Excel)
+            Exportar Histórico Local (.CSV / Excel)
           </button>
         </div>
 
@@ -212,23 +211,18 @@
         </div>
       </div>
 
-      <!-- SUB-ABA B: CONFIGURAÇÃO DAS 5 APIS DO GOOGLE SHEETS -->
+      <!-- SUB-ABA B: VISUALIZAÇÃO DAS APIS INTEGRADAS NO CÓDIGO -->
       <div id="admin-sub-apis" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Cole abaixo a <strong>URL do App da Web (terminada em /exec)</strong> gerada no Google Apps Script para cada escola. Cada envio irá automaticamente para a planilha daquela escola e criará uma aba para o mês correspondente.
+          Abaixo estão as URLs <strong>/exec</strong> atualmente vinculadas diretamente no código para cada unidade escolar. Para alterar qualquer link definitivamente para todos os professores, edite o bloco <code>CONFIG_APIS_ESCOLAS</code> no arquivo <code>index.html</code>.
         </p>
         <div id="lista-inputs-apis" class="space-y-3"></div>
-        <div class="pt-2">
-          <button onclick="salvarApis()" class="w-full sm:w-auto bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-5 py-3 rounded-xl">
-            Salvar URLs das Planilhas
-          </button>
-        </div>
       </div>
 
       <!-- SUB-ABA C: LOGOS E EXPORTAÇÃO DO HTML EMBUTIDO -->
       <div id="admin-sub-logos" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Selecione os arquivos de imagem das 4 logomarcas abaixo para fixá-las no sistema. Depois clique em <strong>Baixar HTML Pronto com Configurações</strong> para gerar o arquivo final para subir no GitHub.
+          Selecione os arquivos de imagem das 4 logomarcas abaixo para fixá-las no cabeçalho. Depois clique em <strong>Baixar HTML Pronto</strong> para gerar o arquivo final atualizado.
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div class="border border-slate-200 p-3 rounded-xl">
@@ -250,7 +244,7 @@
         </div>
         <div class="pt-3 border-t border-slate-100">
           <button onclick="baixarHtmlConfigurado()" class="w-full sm:w-auto bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-5 py-3 rounded-xl">
-            Baixar HTML Pronto com APIs e Logos Embutidas (index.html)
+            Baixar HTML Pronto com Logos Embutidas (index.html)
           </button>
         </div>
       </div>
@@ -262,7 +256,7 @@
   <div id="modal-senha" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-800">Acesso Restrito — Administradora</h3>
-      <p class="text-xs text-slate-500">Digite a senha de administradora para visualizar as planilhas por escola e configurar as integrações.</p>
+      <p class="text-xs text-slate-500">Digite a senha de administradora para acessar o painel.</p>
       <input type="password" id="input-senha-admin" placeholder="Senha de administradora"
         onkeydown="if(event.key==='Enter') validarSenhaAdmin()"
         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600" />
@@ -278,27 +272,32 @@
   <footer class="bg-white border-t border-slate-200 mt-8 py-5">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
       <span class="font-semibold text-slate-700">DIÁRIO DE BORDO - DIGITANDO O FUTURO - EQUIPE LUANA</span>
-      <span>&copy; 2026 Luana — Dias. Todos os direitos reservados.</span>
+      <span>&copy; 2026 Luana Dias. Todos os direitos reservados.</span>
     </div>
   </footer>
 
-  <!-- CONFIGURAÇÃO EMBUTIDA (Preenchida automaticamente ao exportar pelo painel Admin) -->
-  <script id="embedded-config" type="application/json">
-    {
-      "apis": {},
-      "logos": {}
-    }
+  <!-- LOGOS EMBUTIDAS -->
+  <script id="embedded-logos" type="application/json">
+    {}
   </script>
 
   <script>
+    // =========================================================================
+    // 1. INTEGRAÇÃO DIRETA DAS APIS DO GOOGLE SHEETS (COLE AS 5 URLS /exec AQUI)
+    // =========================================================================
+    const CONFIG_APIS_ESCOLAS = {
+      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbwCObhQNS59lsddW1GrXPLTw0_ifXlwXOQ5O-YRvbZrmALG6Kchluwt8Gm-pyIEGWea/exec",
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbxj2dCMTO4KQ91PZ62AVOOBFgLFHPTp7GFngdLELXMPtTjFg7EdbvmO3Lqky24aAu4Vww/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbzqfVS24BV0Ruj32zMSmHPLBEjs1uhqBWf40bxuZvA/dev",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbyGUQm_V3zA1vC_7lxKkPYSLeCtOVV1FuYWltiKTFg/dev",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbwtagI09zN9HHZltmscB5PZSi0H2CMsQzh_Zg1F6xA/dev"
+    };
+
+    // =========================================================================
+    // 2. CONFIGURAÇÕES GERAIS DO SISTEMA
+    // =========================================================================
     const SENHA_ADMIN = "Lu@n@1982";
-    const ESCOLAS = [
-      "EM Afrânio Rodrigues da Cunha",
-      "EM Prof Luizmar Antônio dos Santos",
-      "EM Prof Nelson Bonilha",
-      "EM Freitas de Azevedo",
-      "EM Profª Stella Saraiva Peano"
-    ];
+    const ESCOLAS = Object.keys(CONFIG_APIS_ESCOLAS);
 
     const TURMAS = [
       "1A", "1B", "1C", "1D", "1E", "1F", "1G", "1H", "1I",
@@ -322,18 +321,19 @@
       "Turma não compareceu ao CT"
     ];
 
-    // Carrega configuração embutida (se existir no arquivo exportado) + localStorage
-    let embeddedData = { apis: {}, logos: {} };
+    // Carrega logos embutidas + localStorage
+    let embeddedLogos = {};
     try {
-      embeddedData = JSON.parse(document.getElementById("embedded-config").textContent);
+      embeddedLogos = JSON.parse(document.getElementById("embedded-logos").textContent);
     } catch (e) {}
 
-    let apisEscolas = Object.assign({}, embeddedData.apis, JSON.parse(localStorage.getItem("df_apis_escolas") || "{}"));
-    let logosSalvas = Object.assign({}, embeddedData.logos, JSON.parse(localStorage.getItem("df_logos") || "{}"));
+    let logosSalvas = Object.assign({}, embeddedLogos, JSON.parse(localStorage.getItem("df_logos") || "{}"));
     let registrosLocais = JSON.parse(localStorage.getItem("df_registros") || "[]");
     let escolaFiltroAtiva = ESCOLAS[0];
 
-    // Inicialização
+    // =========================================================================
+    // 3. INICIALIZAÇÃO E INTERFACE DO FORMULÁRIO
+    // =========================================================================
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("campo-data").valueAsDate = new Date();
       renderizarLogos();
@@ -435,7 +435,9 @@
       }
     }
 
-    // Envio do Formulário
+    // =========================================================================
+    // 4. ENVIO DO FORMULÁRIO DIRETO PARA A API DA ESCOLA SELECIONADA
+    // =========================================================================
     document.getElementById("form-diario").addEventListener("submit", async (e) => {
       e.preventDefault();
 
@@ -474,7 +476,7 @@
         observacoes
       };
 
-      // Salva localmente
+      // Backup local no aparelho do professor
       registrosLocais.unshift(payload);
       localStorage.setItem("df_registros", JSON.stringify(registrosLocais));
 
@@ -483,9 +485,9 @@
       btnEnviar.disabled = true;
       btnEnviar.textContent = "Enviando registro...";
 
-      const urlGoogle = apisEscolas[escola];
+      const urlGoogle = (CONFIG_APIS_ESCOLAS[escola] || "").trim();
 
-      if (urlGoogle && urlGoogle.startsWith("http")) {
+      if (urlGoogle.startsWith("https://script.google.com/")) {
         try {
           await fetch(urlGoogle, {
             method: "POST",
@@ -493,25 +495,26 @@
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
           });
-          statusEnvio.textContent = "Registro salvo e enviado para a planilha da escola!";
+          statusEnvio.textContent = `Registro enviado com sucesso para a planilha de ${escola}!`;
           statusEnvio.className = "text-xs font-bold text-emerald-700 text-center sm:text-left";
         } catch (err) {
-          statusEnvio.textContent = "Salvo localmente, mas houve falha na conexão com o Google Sheets.";
+          statusEnvio.textContent = "Salvo no aparelho, mas houve falha de internet ao enviar para a planilha.";
           statusEnvio.className = "text-xs font-bold text-amber-700 text-center sm:text-left";
         }
       } else {
-        statusEnvio.textContent = "Registro salvo com sucesso!";
-        statusEnvio.className = "text-xs font-bold text-emerald-700 text-center sm:text-left";
+        statusEnvio.textContent = "Atenção: A URL da planilha desta escola ainda não foi configurada no código.";
+        statusEnvio.className = "text-xs font-bold text-red-600 text-center sm:text-left";
       }
 
-      // Limpa campos dos horários e observações mantendo data/escola/professor
       gerarCamposHorarios();
       document.getElementById("campo-observacoes").value = "";
       btnEnviar.disabled = false;
       btnEnviar.textContent = "Registrar Diário de Bordo";
     });
 
-    // Controle de Acesso Admin
+    // =========================================================================
+    // 5. PAINEL ADMINISTRATIVO
+    // =========================================================================
     function abrirModalAdmin() {
       document.getElementById("erro-senha").classList.add("hidden");
       document.getElementById("input-senha-admin").value = "";
@@ -530,7 +533,7 @@
         document.getElementById("view-professor").classList.add("hidden");
         document.getElementById("view-admin").classList.remove("hidden");
         renderizarAdminPlanilhas();
-        renderizarInputsApis();
+        renderizarStatusApis();
       } else {
         document.getElementById("erro-senha").classList.remove("hidden");
       }
@@ -553,7 +556,6 @@
       });
     }
 
-    // Renderização das Planilhas por Escola (Admin)
     function renderizarAdminPlanilhas() {
       const containerAbas = document.getElementById("filtro-escolas-admin");
       containerAbas.innerHTML = ESCOLAS.map(esc => `
@@ -567,7 +569,7 @@
       const tbody = document.getElementById("tabela-registros-corpo");
 
       if (filtrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Nenhum registro salvo localmente para esta escola ainda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Nenhum registro salvo localmente neste dispositivo para esta escola.</td></tr>`;
         return;
       }
 
@@ -599,7 +601,7 @@
     }
 
     function excluirRegistro(id) {
-      if (!confirm("Deseja remover este registro da visualização local?")) return;
+      if (!confirm("Deseja remover este registro do histórico local?")) return;
       registrosLocais = registrosLocais.filter(r => r.id !== id);
       localStorage.setItem("df_registros", JSON.stringify(registrosLocais));
       renderizarAdminPlanilhas();
@@ -608,7 +610,7 @@
     function exportarCSVAtivo() {
       const filtrados = registrosLocais.filter(r => r.escola === escolaFiltroAtiva);
       if (filtrados.length === 0) {
-        alert("Não há registros para exportar nesta escola.");
+        alert("Não há registros locais para exportar nesta escola.");
         return;
       }
 
@@ -635,78 +637,4 @@
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `Diario_${escolaFiltroAtiva.replace(/\s+/g, "_")}.csv`;
-      link.click();
-    }
-
-    // Configuração das APIs por Escola
-    function renderizarInputsApis() {
-      const container = document.getElementById("lista-inputs-apis");
-      container.innerHTML = ESCOLAS.map((esc, i) => `
-        <div class="border border-slate-200 rounded-xl p-3">
-          <label class="block text-xs font-bold text-slate-700 mb-1">${esc}</label>
-          <input type="url" id="api-input-${i}" value="${apisEscolas[esc] || ""}"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-600" />
-        </div>
-      `).join("");
-    }
-
-    function salvarApis() {
-      ESCOLAS.forEach((esc, i) => {
-        apisEscolas[esc] = document.getElementById(`api-input-${i}`).value.trim();
-      });
-      localStorage.setItem("df_apis_escolas", JSON.stringify(apisEscolas));
-      alert("URLs das planilhas salvas com sucesso!");
-    }
-
-    // Upload de Logos e Exportação do HTML Pronto para o GitHub
-    function carregarLogo(event, chave) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        logosSalvas[chave] = e.target.result;
-        localStorage.setItem("df_logos", JSON.stringify(logosSalvas));
-        renderizarLogos();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function renderizarLogos() {
-      const mapSlots = {
-        logo1: "logo-slot-1",
-        logo2: "logo-slot-2",
-        logo3: "logo-slot-3",
-        logo4: "logo-slot-4"
-      };
-      Object.keys(mapSlots).forEach(chave => {
-        if (logosSalvas[chave]) {
-          const el = document.getElementById(mapSlots[chave]);
-          el.className = "flex items-center justify-center";
-          el.innerHTML = `<img src="${logosSalvas[chave]}" alt="${chave}" />`;
-        }
-      });
-    }
-
-    function baixarHtmlConfigurado() {
-      const clone = document.documentElement.cloneNode(true);
-      clone.querySelector("#view-admin").classList.add("hidden");
-      clone.querySelector("#view-professor").classList.remove("hidden");
-
-      const configScript = clone.querySelector("#embedded-config");
-      configScript.textContent = JSON.stringify({
-        apis: apisEscolas,
-        logos: logosSalvas
-      });
-
-      const htmlFinal = "<!DOCTYPE html>\n" + clone.outerHTML;
-      const blob = new Blob([htmlFinal], { type: "text/html;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "index.html";
-      link.click();
-    }
-  </script>
-</body>
-</html>
+      link.download
