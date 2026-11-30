@@ -349,11 +349,16 @@
       const feedbackEl = document.getElementById(`feedback-${idx}`);
       const labelEl = document.getElementById(`label-feedback-${idx}`);
 
+      const isExcecao = (comp === "CT à disposição" || comp === "Turma não compareceu ao CT");
       const horarioPreenchido = Boolean(turma || comp || conteudo);
-      feedbackEl.required = horarioPreenchido;
+      const feedbackObrigatorio = horarioPreenchido && !isExcecao;
 
-      if (horarioPreenchido) {
+      feedbackEl.required = feedbackObrigatorio;
+
+      if (feedbackObrigatorio) {
         labelEl.innerHTML = `Feedback desta Aula * <span class="text-red-600">(Obrigatório)</span>`;
+      } else if (isExcecao) {
+        labelEl.innerHTML = `Feedback desta Aula <span class="text-slate-400 font-normal">(Opcional para esta opção)</span>`;
       } else {
         labelEl.innerHTML = `Feedback desta Aula <span class="text-slate-400 font-normal">(Obrigatório ao preencher este horário)</span>`;
       }
@@ -409,6 +414,7 @@
         const conteudo = document.getElementById(`conteudo-${i}`).value.trim();
         const feedback = document.getElementById(`feedback-${i}`).value.trim();
 
+        const isExcecao = (componente === "CT à disposição" || componente === "Turma não compareceu ao CT");
         const preenchido = Boolean(turma || componente || conteudo || feedback);
         if (preenchido) algumHorarioPreenchido = true;
 
@@ -418,7 +424,7 @@
           return;
         }
 
-        if (preenchido && !feedback) {
+        if (preenchido && !isExcecao && !feedback) {
           alert(`No ${i}º Horário, o campo "Feedback desta Aula" é obrigatório.`);
           document.getElementById(`feedback-${i}`).focus();
           return;
@@ -427,7 +433,7 @@
         horarios.push({ turma, componente, conteudo, feedback });
       }
 
-      if (!algumHorarioPreenchido) {
+           if (!algumHorarioPreenchido) {
         alert("Preencha pelo menos um horário antes de registrar o Diário de Bordo.");
         return;
       }
