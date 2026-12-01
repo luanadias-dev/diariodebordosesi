@@ -35,12 +35,12 @@
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased">
 
-  <!-- CABEÇALHO INSTITUCIONAL RESPONSIVO (LOGOS NA MESMA PASTA DO REPOSITÓRIO) -->
+  <!-- CABEÇALHO INSTITUCIONAL RESPONSIVO -->
   <header class="bg-white border-b border-slate-200 shadow-sm w-full">
-    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pb-3 border-b border-slate-100">
         
-        <!-- Grade Responsiva para as 4 Logos (logo1.png a logo4.png) -->
+        <!-- Grade Responsiva para as 4 Logos -->
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-items-center justify-center sm:justify-start gap-2.5 sm:gap-4 w-full sm:w-auto logo-box">
           <div class="flex items-center justify-center">
             <img src="logo1.jpeg" alt="Digitando o Futuro" onerror="this.outerHTML='<span class=\'bg-blue-600 text-white px-2.5 py-1.5 rounded-lg font-extrabold text-xs\'>DIGITANDO O FUTURO</span>'" />
@@ -56,13 +56,14 @@
           </div>
         </div>
 
-        <!-- Botão de Acesso Administrativo -->
-        <div class="w-full sm:w-auto flex justify-center sm:justify-end">
-          <button id="btn-admin-toggle" onclick="abrirModalAdmin()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 border border-slate-300 transition">
-            <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-            </svg>
-            <span>Área Administrativa</span>
+        <!-- Barra do Usuário Logado -->
+        <div id="barra-usuario-logado" class="hidden w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+          <div class="text-left">
+            <p id="info-usuario-nome" class="text-xs font-bold text-slate-800"></p>
+            <p id="info-usuario-escola" class="text-[11px] text-slate-500"></p>
+          </div>
+          <button onclick="fazerLogout()" class="text-xs font-bold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg border border-red-200 transition">
+            Sair
           </button>
         </div>
       </div>
@@ -72,20 +73,69 @@
           DIÁRIO DE BORDO - DIGITANDO O FUTURO - EQUIPE LUANA
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          Registro diário de aulas, turmas atendidas e acompanhamento pedagógico
+          Planejamento semanal integrado e registro diário de aulas
         </p>
       </div>
     </div>
   </header>
 
   <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-grow max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+  <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
-    <!-- ABA 1: FORMULÁRIO DO PROFESSOR -->
-    <section id="view-professor" class="space-y-5">
+    <!-- ======================================================================= -->
+    <!-- TELA 0: LOGIN POR CREDENCIAIS (PLANILHA CENTRAL)                        -->
+    <!-- ======================================================================= -->
+    <section id="view-login" class="max-w-md mx-auto my-4 sm:my-10">
+      <form id="form-login" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-5">
+        <div class="text-center space-y-1">
+          <h2 class="text-lg font-extrabold text-slate-800">Acesso ao Sistema</h2>
+          <p class="text-xs text-slate-500">Entre com seu login e senha cadastrados na coordenação</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="login-usuario" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login *</label>
+            <input type="text" id="login-usuario" required placeholder="Digite seu login"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          </div>
+
+          <div>
+            <label for="login-senha" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Senha *</label>
+            <input type="password" id="login-senha" required placeholder="Digite sua senha"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          </div>
+        </div>
+
+        <p id="login-erro" class="hidden text-xs text-red-600 font-semibold text-center bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
+
+        <button type="submit" id="btn-entrar"
+          class="w-full bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white font-bold py-3 rounded-xl shadow-sm transition text-sm">
+          Entrar no Sistema
+        </button>
+      </form>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- NAVEGAÇÃO DO PROFESSOR (DIÁRIO DE BORDO vs PLANEJAMENTO SEMANAL)        -->
+    <!-- ======================================================================= -->
+    <div id="menu-professor" class="hidden mb-5 flex flex-wrap gap-2">
+      <button id="tab-diario" onclick="alternarAbaProfessor('diario')"
+        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-xs transition">
+        1. Diário de Bordo (Dia da Aula)
+      </button>
+      <button id="tab-planejamento" onclick="alternarAbaProfessor('planejamento')"
+        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+        2. Planejamento Semanal (Previsão)
+      </button>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- ABA 1: FORMULÁRIO DO DIÁRIO DE BORDO (PREENCHIMENTO AUTOMÁTICO)         -->
+    <!-- ======================================================================= -->
+    <section id="view-professor" class="hidden space-y-5">
       <form id="form-diario" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5 sm:space-y-6">
 
-        <!-- Cabeçalho do Registro: Data, Escola e Professor -->
+        <!-- Cabeçalho Automático do Professor Logado -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-5 border-b border-slate-100">
           <div class="min-w-0">
             <label for="campo-data" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
@@ -97,35 +147,26 @@
 
           <div class="min-w-0">
             <label for="campo-escola" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Unidade Escolar *
+              Unidade Escolar
             </label>
-            <select id="campo-escola" required
-              class="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none">
-              <option value="">Selecione a escola...</option>
-              <option value="EM Afrânio Rodrigues da Cunha">EM Afrânio Rodrigues da Cunha</option>
-              <option value="EM Prof Luizmar Antônio dos Santos">EM Prof Luizmar Antônio dos Santos</option>
-              <option value="EM Prof Nelson Bonilha">EM Prof Nelson Bonilha</option>
-              <option value="EM Freitas de Azevedo">EM Freitas de Azevedo</option>
-              <option value="EM Profª Stella Saraiva Peano">EM Profª Stella Saraiva Peano</option>
-            </select>
+            <input type="text" id="campo-escola" readonly
+              class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-slate-100 text-slate-700 font-semibold cursor-not-allowed outline-none" />
           </div>
 
           <div class="min-w-0">
             <label for="campo-professor" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Professor(a) *
+              Professor(a)
             </label>
-            <input type="text" id="campo-professor" required placeholder="Nome completo do professor(a)"
-              class="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+            <input type="text" id="campo-professor" readonly
+              class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-slate-100 text-slate-700 font-semibold cursor-not-allowed outline-none" />
           </div>
         </div>
 
-        <!-- Aviso antes de selecionar Data e Escola -->
-        <div id="aviso-selecao" class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center text-xs sm:text-sm text-blue-800 leading-relaxed">
-          Selecione a <strong>Data da Aula</strong> e a <strong>Unidade Escolar</strong> acima para liberar o preenchimento dos 5 horários.
-        </div>
+        <!-- Banner de Status da Busca do Planejamento -->
+        <div id="banner-planejamento" class="hidden rounded-xl p-3 text-xs sm:text-sm font-medium"></div>
 
         <!-- Grade dos 5 Horários -->
-        <div id="container-horarios" class="hidden space-y-4">
+        <div id="container-horarios" class="space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
               Grade de Horários do Dia (1º ao 5º Horário)
@@ -147,19 +188,54 @@
       </form>
     </section>
 
-    <!-- ABA 2: PAINEL RESTRITO DA ADMINISTRADORA (SOMENTE PLANILHAS POR ESCOLA) -->
+    <!-- ======================================================================= -->
+    <!-- ABA 2: PLANEJAMENTO SEMANAL (SEGUNDA A SEXTA - 1º AO 5º HORÁRIO)        -->
+    <!-- ======================================================================= -->
+    <section id="view-planejamento" class="hidden space-y-5">
+      <form id="form-planejamento" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Previsão Anterior às Aulas</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Planejamento Semanal de Aulas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Preencha a previsão da semana; os dados carregarão automaticamente no Diário de Bordo.</p>
+          </div>
+
+          <div class="w-full md:w-64">
+            <label for="plan-segunda" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Data da Segunda-Feira *
+            </label>
+            <input type="date" id="plan-segunda" required onchange="gerarGradeSemanal()"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 outline-none" />
+          </div>
+        </div>
+
+        <!-- Grade Semanal Responsiva (5 Dias x 5 Horários) -->
+        <div id="grade-semanal-container" class="grid grid-cols-1 lg:grid-cols-5 gap-3"></div>
+
+        <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
+          <p id="status-planejamento" class="text-xs font-medium text-slate-500 text-center sm:text-left"></p>
+          <button type="submit" id="btn-salvar-plan"
+            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-800 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition text-sm">
+            Salvar Planejamento Semanal
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- PAINEL DA ADMINISTRADORA (VISUALIZAÇÃO DAS PLANILHAS POR ESCOLA)        -->
+    <!-- ======================================================================= -->
     <section id="view-admin" class="hidden space-y-5">
       <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Painel Exclusivo da Administradora</span>
-          <h2 class="text-base sm:text-lg font-bold leading-snug">Visualização de Planilhas por Escola</h2>
+          <h2 class="text-base sm:text-lg font-bold leading-snug">Visualização Online das Planilhas por Escola</h2>
         </div>
-        <button onclick="sairAdmin()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg border border-slate-700 text-center">
-          Voltar ao Diário / Bloquear Painel
+        <button onclick="renderizarAdminPlanilhas()" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-500 text-xs font-bold px-4 py-2.5 rounded-lg text-center">
+          Atualizar Dados Agora
         </button>
       </div>
 
-      <!-- PLANILHAS POR ESCOLA -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex flex-wrap gap-1.5" id="filtro-escolas-admin"></div>
@@ -172,6 +248,7 @@
           <table class="w-full text-left border-collapse text-xs min-w-[820px]">
             <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
               <tr>
+                <th class="p-3">Mês</th>
                 <th class="p-3">Data Aula</th>
                 <th class="p-3">Professor(a)</th>
                 <th class="p-3">1º Horário</th>
@@ -179,7 +256,6 @@
                 <th class="p-3">3º Horário</th>
                 <th class="p-3">4º Horário</th>
                 <th class="p-3">5º Horário</th>
-                <th class="p-3 text-center">Ação</th>
               </tr>
             </thead>
             <tbody id="tabela-registros-corpo" class="divide-y divide-slate-100"></tbody>
@@ -190,25 +266,9 @@
 
   </main>
 
-  <!-- MODAL DE SENHA ADMINISTRATIVA -->
-  <div id="modal-senha" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
-      <h3 class="text-base font-bold text-slate-800">Acesso Restrito — Administradora</h3>
-      <p class="text-xs text-slate-500">Digite a senha de administradora para visualizar as planilhas por escola.</p>
-      <input type="password" id="input-senha-admin" placeholder="Senha de administradora"
-        onkeydown="if(event.key==='Enter') validarSenhaAdmin()"
-        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600" />
-      <p id="erro-senha" class="hidden text-xs text-red-600 font-semibold">Senha incorreta. Tente novamente.</p>
-      <div class="flex justify-end gap-2">
-        <button onclick="fecharModalAdmin()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-        <button onclick="validarSenhaAdmin()" class="px-4 py-2 text-xs font-bold bg-blue-700 text-white rounded-lg hover:bg-blue-800">Entrar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- RODAPÉ -->
   <footer class="bg-white border-t border-slate-200 mt-8 py-5">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
       <span class="font-semibold text-slate-700">DIÁRIO DE BORDO - DIGITANDO O FUTURO - EQUIPE LUANA</span>
       <span>&copy; 2026 Luana Dias. Todos os direitos reservados.</span>
     </div>
@@ -216,20 +276,21 @@
 
   <script>
     // =========================================================================
-    // 1. APIS DO GOOGLE SHEETS INTEGRADAS POR UNIDADE ESCOLAR (/exec)
+    // 1. COLE AQUI A URL /exec DA PLANILHA CENTRAL DE CREDENCIAIS
     // =========================================================================
-    const CONFIG_APIS_ESCOLAS = {
-      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyw3Wm6rwZnvKNLe1y9luVKuQFW11XmqFME4Se7KiAoPnquBEwmLK2i5BZuv-bNOTBw/exec",
-      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbxl8Mr5M6jBKBjI6Ug1JcP9tZCIX3-zqrm3H4MVqRfYje3xX-UgpEusu4El0LSLseme/exec",
-      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbwxo5qW2SNGp5kftdGHU-kijnCxDBTUv9R35kb__I780cHt30EJuOjXARHht5uGF9KRfQ/exec",
-      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbwX_kC7WuP_M82GM_cmSN7VZNLuA4yPMdB-jSn_YV2E-r81KgypRi3qI-rzFGcs4J0O/exec",
-      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbwJ0Rk02UwsoU5fj1OWzOxD2IrSaF-GPy_ntsQ52ZeRfIo4pW6qIr6_3jVfYGbzFkE-yQ/exec"
-    };
+    const API_CREDENCIAIS = "https://script.google.com/macros/s/AKfycbxtN3Z2A6nFQskQLe9CzZKlbD5ojzGejqLthH6Xg-hR_k5tNgVCawqCpXyrDlydJ6dE/exec";
 
     // =========================================================================
-    // 2. CONFIGURAÇÕES GERAIS
+    // 2. APIS DAS 5 UNIDADES ESCOLARES (/exec)
     // =========================================================================
-    const SENHA_ADMIN = "Lu@n@1982";
+    const CONFIG_APIS_ESCOLAS = {
+      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyhw0NMWt82e9HabfWXHNDV3g9DQboxCx0PKXrgIzwvpkJy-HyjyaSrj5HcaMTyLslQ/exec",
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbyt9zgQB5FLfDkVyS1GyfJNnWGQGAnRI7nOC7YjQBrkV-7VrxWKxVdQ1n_MLbmK9hhd/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbxUHNmYRQ7ChBR_w9BkDhZM56s-mfsFvJharEvWy73M3ctzo1s0UK_2F5Wz6Zn8vuK1hg/exec",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbwXz6lU6UqDZNyFMp9QgJOCe_kwFjzd-JKHeIXKLyAwme4lp60hnWEDbqIrHNKpVF7f/exec",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbzyfqQsMaU2K-ln1xpS08_C-E-wZWnNlJ0I5UemKBeSt7fT5zMw9l0qY93fqsMx8hS15w/exec"
+    };
+
     const ESCOLAS = Object.keys(CONFIG_APIS_ESCOLAS);
 
     const TURMAS = [
@@ -244,52 +305,317 @@
       "9A", "9B", "9C", "9D", "9E", "9F", "9G", "9H", "9I"
     ];
 
-    const COMPONENTES = [
-      "Matemática",
-      "Arte",
-      "Ciências",
-      "Geografia",
-      "Língua Inglesa",
-      "CT à disposição",
-      "Turma não compareceu ao CT"
+    const COMPONENTES_DIARIO = [
+      "Matemática", "Arte", "Ciências", "Geografia", "Língua Inglesa",
+      "CT à disposição", "Turma não compareceu ao CT"
     ];
 
-    let registrosLocais = JSON.parse(localStorage.getItem("df_registros") || "[]");
+    const COMPONENTES_PLANEJAMENTO = [
+      "Matemática", "Arte", "Ciências", "Geografia", "Língua Inglesa",
+      "CT à disposição"
+    ];
+
+    let usuarioLogado = null;
     let escolaFiltroAtiva = ESCOLAS[0];
+    let registrosPainelOnline = [];
 
     // =========================================================================
-    // 3. INICIALIZAÇÃO E INTERFACE DO FORMULÁRIO
+    // 3. AUTENTICAÇÃO POR CREDENCIAIS
     // =========================================================================
-    document.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("campo-data").valueAsDate = new Date();
-      gerarCamposHorarios();
-      verificarLiberacaoHorarios();
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const login = document.getElementById("login-usuario").value.trim();
+      const senha = document.getElementById("login-senha").value.trim();
+      const erroEl = document.getElementById("login-erro");
+      const btn = document.getElementById("btn-entrar");
 
-      document.getElementById("campo-data").addEventListener("change", verificarLiberacaoHorarios);
-      document.getElementById("campo-escola").addEventListener("change", verificarLiberacaoHorarios);
+      erroEl.classList.add("hidden");
+
+      if (!API_CREDENCIAIS.startsWith("https://script.google.com/")) {
+        erroEl.textContent = "Configure primeiro a URL /exec da planilha de credenciais no código.";
+        erroEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Verificando credenciais...";
+
+      try {
+        const resp = await fetch(API_CREDENCIAIS, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ login, senha })
+        });
+        const dados = await resp.json();
+
+        if (dados.status !== "sucesso") {
+          erroEl.textContent = dados.mensagem || "Login ou senha inválidos.";
+          erroEl.classList.remove("hidden");
+          btn.disabled = false;
+          btn.textContent = "Entrar no Sistema";
+          return;
+        }
+
+        usuarioLogado = dados.usuario;
+        iniciarSessaoUsuario();
+
+      } catch (err) {
+        erroEl.textContent = "Erro ao conectar à planilha de credenciais. Tente novamente.";
+        erroEl.classList.remove("hidden");
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Entrar no Sistema";
     });
 
-    function verificarLiberacaoHorarios() {
-      const data = document.getElementById("campo-data").value;
-      const escola = document.getElementById("campo-escola").value;
-      const aviso = document.getElementById("aviso-selecao");
-      const container = document.getElementById("container-horarios");
+    function iniciarSessaoUsuario() {
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("barra-usuario-logado").classList.remove("hidden");
+      document.getElementById("info-usuario-nome").textContent = usuarioLogado.nome;
+      document.getElementById("info-usuario-escola").textContent =
+        usuarioLogado.perfil.toLowerCase() === "admin" ? "Administradora" : usuarioLogado.escola;
 
-      if (data && escola) {
-        aviso.classList.add("hidden");
-        container.classList.remove("hidden");
+      if (usuarioLogado.perfil.toLowerCase() === "admin") {
+        document.getElementById("view-admin").classList.remove("hidden");
+        renderizarAdminPlanilhas();
       } else {
-        aviso.classList.remove("hidden");
-        container.classList.add("hidden");
+        document.getElementById("menu-professor").classList.remove("hidden");
+        document.getElementById("campo-escola").value = usuarioLogado.escola;
+        document.getElementById("campo-professor").value = usuarioLogado.nome;
+        document.getElementById("campo-data").valueAsDate = new Date();
+        definirSegundaFeiraAtual();
+
+        gerarCamposHorarios();
+        gerarGradeSemanal();
+        alternarAbaProfessor("diario");
+        buscarPlanejamentoDoDia();
+
+        document.getElementById("campo-data").addEventListener("change", buscarPlanejamentoDoDia);
       }
     }
 
+    function fazerLogout() {
+      usuarioLogado = null;
+      document.getElementById("barra-usuario-logado").classList.add("hidden");
+      document.getElementById("menu-professor").classList.add("hidden");
+      document.getElementById("view-professor").classList.add("hidden");
+      document.getElementById("view-planejamento").classList.add("hidden");
+      document.getElementById("view-admin").classList.add("hidden");
+      document.getElementById("login-senha").value = "";
+      document.getElementById("view-login").classList.remove("hidden");
+    }
+
+    function alternarAbaProfessor(aba) {
+      const btnDiario = document.getElementById("tab-diario");
+      const btnPlan = document.getElementById("tab-planejamento");
+      const viewDiario = document.getElementById("view-professor");
+      const viewPlan = document.getElementById("view-planejamento");
+
+      if (aba === "diario") {
+        viewDiario.classList.remove("hidden");
+        viewPlan.classList.add("hidden");
+        btnDiario.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-xs transition";
+        btnPlan.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition";
+        buscarPlanejamentoDoDia();
+      } else {
+        viewDiario.classList.add("hidden");
+        viewPlan.classList.remove("hidden");
+        btnPlan.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-700 text-white shadow-xs transition";
+        btnDiario.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition";
+      }
+    }
+
+    // =========================================================================
+    // 4. PLANEJAMENTO SEMANAL (SEGUNDA A SEXTA - 1º AO 5º HORÁRIO)
+    // =========================================================================
+    function definirSegundaFeiraAtual() {
+      const hoje = new Date();
+      const diaSemana = hoje.getDay(); // 0=Dom, 1=Seg...
+      const diff = diaSemana === 0 ? 1 : (1 - diaSemana);
+      const segunda = new Date(hoje);
+      segunda.setDate(hoje.getDate() + diff);
+      document.getElementById("plan-segunda").valueAsDate = segunda;
+    }
+
+    function gerarGradeSemanal() {
+      const container = document.getElementById("grade-semanal-container");
+      const dataBaseStr = document.getElementById("plan-segunda").value;
+      if (!dataBaseStr) return;
+
+      const diasNomes = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
+      const opcoesTurma = TURMAS.map(t => `<option value="${t}">${t}</option>`).join("");
+      const opcoesComp = COMPONENTES_PLANEJAMENTO.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      const [ano, mes, dia] = dataBaseStr.split("-").map(Number);
+      const dataSeg = new Date(ano, mes - 1, dia);
+
+      container.innerHTML = "";
+
+      for (let d = 0; d < 5; d++) {
+        const dataAtual = new Date(dataSeg);
+        dataAtual.setDate(dataSeg.getDate() + d);
+
+        const yyyy = dataAtual.getFullYear();
+        const mm = String(dataAtual.getMonth() + 1).padStart(2, "0");
+        const dd = String(dataAtual.getDate()).padStart(2, "0");
+        const isoDate = `${yyyy}-${mm}-${dd}`;
+        const brDate = `${dd}/${mm}/${yyyy}`;
+
+        let slotsHtml = "";
+        for (let h = 1; h <= 5; h++) {
+          slotsHtml += `
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
+              <span class="inline-block text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded">
+                ${h}º Horário
+              </span>
+              <select id="plan-turma-${d}-${h}" class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                <option value="">Turma (Livre)</option>
+                ${opcoesTurma}
+              </select>
+              <select id="plan-comp-${d}-${h}" onchange="ajustarSlotPlan(${d}, ${h})" class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                <option value="">Componente...</option>
+                ${opcoesComp}
+              </select>
+              <input type="text" id="plan-cont-${d}-${h}" placeholder="Conteúdo previsto (Ex: Diagnóstica)"
+                class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
+            </div>
+          `;
+        }
+
+        const coluna = document.createElement("div");
+        coluna.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5";
+        coluna.dataset.iso = isoDate;
+        coluna.dataset.diaSemana = diasNomes[d];
+        coluna.innerHTML = `
+          <div class="text-center border-b border-slate-200 pb-2">
+            <p class="text-xs font-extrabold text-slate-800 uppercase">${diasNomes[d]}</p>
+            <p class="text-xs font-bold text-teal-700">${brDate}</p>
+          </div>
+          <div class="space-y-2.5">${slotsHtml}</div>
+        `;
+        container.appendChild(coluna);
+      }
+    }
+
+    function ajustarSlotPlan(d, h) {
+      const comp = document.getElementById(`plan-comp-${d}-${h}`).value;
+      const cont = document.getElementById(`plan-cont-${d}-${h}`);
+      if (comp === "CT à disposição") {
+        cont.value = "CT à disposição";
+        cont.disabled = true;
+        cont.classList.add("bg-slate-200", "text-slate-500");
+      } else {
+        if (cont.value === "CT à disposição") cont.value = "";
+        cont.disabled = false;
+        cont.classList.remove("bg-slate-200", "text-slate-500");
+      }
+    }
+
+    document.getElementById("form-planejamento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const colunas = document.querySelectorAll("#grade-semanal-container > div");
+      const dias = [];
+
+      colunas.forEach((col, d) => {
+        const horarios = [];
+        for (let h = 1; h <= 5; h++) {
+          horarios.push({
+            turma: document.getElementById(`plan-turma-${d}-${h}`).value,
+            componente: document.getElementById(`plan-comp-${d}-${h}`).value,
+            conteudo: document.getElementById(`plan-cont-${d}-${h}`).value.trim()
+          });
+        }
+        dias.push({
+          data: col.dataset.iso,
+          diaSemana: col.dataset.diaSemana,
+          horarios
+        });
+      });
+
+      const btn = document.getElementById("btn-salvar-plan");
+      const status = document.getElementById("status-planejamento");
+      btn.disabled = true;
+      btn.textContent = "Salvando planejamento...";
+
+      const urlEscola = CONFIG_APIS_ESCOLAS[usuarioLogado.escola];
+
+      try {
+        await fetch(urlEscola, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            acao: "salvar_planejamento",
+            escola: usuarioLogado.escola,
+            professor: usuarioLogado.nome,
+            dias
+          })
+        });
+        status.textContent = "Planejamento semanal salvo com sucesso! Ele já está disponível para o Diário de Bordo.";
+        status.className = "text-xs font-bold text-teal-700";
+      } catch (err) {
+        status.textContent = "Erro de conexão ao salvar o planejamento.";
+        status.className = "text-xs font-bold text-red-600";
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Salvar Planejamento Semanal";
+    });
+
+    // =========================================================================
+    // 5. BUSCA AUTOMÁTICA DO PLANEJAMENTO PARA O DIÁRIO DE BORDO
+    // =========================================================================
+    async function buscarPlanejamentoDoDia() {
+      const dataIso = document.getElementById("campo-data").value;
+      if (!dataIso || !usuarioLogado) return;
+
+      gerarCamposHorarios(); // Limpa os campos antes de preencher
+
+      const banner = document.getElementById("banner-planejamento");
+      banner.textContent = "Verificando se há planejamento semanal cadastrado para esta data...";
+      banner.className = "rounded-xl p-3 text-xs sm:text-sm font-medium bg-blue-50 text-blue-800 border border-blue-200";
+      banner.classList.remove("hidden");
+
+      const [ano, mes, dia] = dataIso.split("-");
+      const dataBr = `${dia}/${mes}/${ano}`;
+      const urlEscola = CONFIG_APIS_ESCOLAS[usuarioLogado.escola];
+
+      try {
+        const urlConsulta = `${urlEscola}?acao=buscar_planejamento&data=${encodeURIComponent(dataBr)}&professor=${encodeURIComponent(usuarioLogado.nome)}`;
+        const resp = await fetch(urlConsulta);
+        const json = await resp.json();
+
+        if (json.encontrado && Array.isArray(json.horarios)) {
+          json.horarios.forEach((h, idx) => {
+            const num = idx + 1;
+            if (!h) return;
+            document.getElementById(`turma-${num}`).value = h.turma || "";
+            document.getElementById(`comp-${num}`).value = h.componente || "";
+            document.getElementById(`conteudo-${num}`).value = h.conteudo || "";
+            atualizarRegraComponente(num);
+            atualizarObrigatoriedadeFeedback(num);
+          });
+
+          banner.textContent = "Planejamento semanal encontrado! Turmas, componentes e conteúdos previstos foram preenchidos automaticamente. Acrescente o feedback de cada aula abaixo.";
+          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-semibold bg-teal-50 text-teal-800 border border-teal-200";
+        } else {
+          banner.textContent = "Nenhum planejamento prévio encontrado para esta data. Preencha os horários manualmente abaixo.";
+          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 border border-slate-200";
+        }
+      } catch (err) {
+        banner.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 6. GRADE DO DIÁRIO DE BORDO E REGRAS DE FEEDBACK
+    // =========================================================================
     function gerarCamposHorarios() {
       const lista = document.getElementById("lista-horarios");
       lista.innerHTML = "";
 
       const opcoesTurma = TURMAS.map(t => `<option value="${t}">${t}</option>`).join("");
-      const opcoesComp = COMPONENTES.map(c => `<option value="${c}">${c}</option>`).join("");
+      const opcoesComp = COMPONENTES_DIARIO.map(c => `<option value="${c}">${c}</option>`).join("");
 
       for (let i = 1; i <= 5; i++) {
         const card = document.createElement("div");
@@ -328,7 +654,6 @@
             </div>
           </div>
 
-          <!-- CAMPO DE FEEDBACK DA AULA (OBRIGATÓRIO QUANDO O HORÁRIO FOR PREENCHIDO) -->
           <div class="pt-1">
             <label id="label-feedback-${i}" for="feedback-${i}" class="block text-[11px] font-bold text-slate-600 mb-1">
               Feedback desta Aula <span class="text-slate-400 font-normal">(Obrigatório ao preencher este horário)</span>
@@ -395,15 +720,12 @@
       }
     }
 
-    // =========================================================================
-    // 4. ENVIO DO FORMULÁRIO DIRETO PARA A API DA ESCOLA SELECIONADA
-    // =========================================================================
     document.getElementById("form-diario").addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const data = document.getElementById("campo-data").value;
-      const escola = document.getElementById("campo-escola").value;
-      const professor = document.getElementById("campo-professor").value.trim();
+      const escola = usuarioLogado.escola;
+      const professor = usuarioLogado.nome;
 
       const horarios = [];
       let algumHorarioPreenchido = false;
@@ -433,55 +755,36 @@
         horarios.push({ turma, componente, conteudo, feedback });
       }
 
-           if (!algumHorarioPreenchido) {
+      if (!algumHorarioPreenchido) {
         alert("Preencha pelo menos um horário antes de registrar o Diário de Bordo.");
         return;
       }
-
-      // Concatena os feedbacks por horário também em um resumo compatível com scripts que leem "observacoes"
-      const resumoFeedbacks = horarios
-        .map((h, idx) => h.feedback ? `${idx + 1}º Horário (${h.turma || "-"}): ${h.feedback}` : "")
-        .filter(Boolean)
-        .join(" | ");
-
-      const payload = {
-        id: Date.now(),
-        dataRegistro: new Date().toLocaleString("pt-BR"),
-        data,
-        escola,
-        professor,
-        horarios,
-        observacoes: resumoFeedbacks
-      };
-
-      // Salva no histórico local do dispositivo
-      registrosLocais.unshift(payload);
-      localStorage.setItem("df_registros", JSON.stringify(registrosLocais));
 
       const btnEnviar = document.getElementById("btn-enviar");
       const statusEnvio = document.getElementById("status-envio");
       btnEnviar.disabled = true;
       btnEnviar.textContent = "Enviando registro...";
 
-      const urlGoogle = (CONFIG_APIS_ESCOLAS[escola] || "").trim();
+      const urlGoogle = CONFIG_APIS_ESCOLAS[escola];
 
-      if (urlGoogle.startsWith("https://script.google.com/")) {
-        try {
-          await fetch(urlGoogle, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-          });
-          statusEnvio.textContent = `Registro enviado com sucesso para a planilha de ${escola}!`;
-          statusEnvio.className = "text-xs font-bold text-emerald-700 text-center sm:text-left";
-        } catch (err) {
-          statusEnvio.textContent = "Salvo localmente, mas houve falha de conexão ao enviar para a planilha.";
-          statusEnvio.className = "text-xs font-bold text-amber-700 text-center sm:text-left";
-        }
-      } else {
-        statusEnvio.textContent = "Registro salvo com sucesso!";
+      try {
+        await fetch(urlGoogle, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            dataRegistro: new Date().toLocaleString("pt-BR"),
+            data,
+            escola,
+            professor,
+            horarios
+          })
+        });
+        statusEnvio.textContent = `Registro enviado com sucesso para a planilha de ${escola}!`;
         statusEnvio.className = "text-xs font-bold text-emerald-700 text-center sm:text-left";
+      } catch (err) {
+        statusEnvio.textContent = "Falha de conexão ao enviar para a planilha.";
+        statusEnvio.className = "text-xs font-bold text-amber-700 text-center sm:text-left";
       }
 
       gerarCamposHorarios();
@@ -489,39 +792,9 @@
       btnEnviar.textContent = "Registrar Diário de Bordo";
     });
 
-   // =========================================================================
-    // 5. PAINEL ADMINISTRATIVO (LEITURA EM TEMPO REAL DAS PLANILHAS GOOGLE)
     // =========================================================================
-    let registrosPainelOnline = [];
-
-    function abrirModalAdmin() {
-      document.getElementById("erro-senha").classList.add("hidden");
-      document.getElementById("input-senha-admin").value = "";
-      document.getElementById("modal-senha").classList.remove("hidden");
-      setTimeout(() => document.getElementById("input-senha-admin").focus(), 50);
-    }
-
-    function fecharModalAdmin() {
-      document.getElementById("modal-senha").classList.add("hidden");
-    }
-
-    function validarSenhaAdmin() {
-      const digitada = document.getElementById("input-senha-admin").value;
-      if (digitada === SENHA_ADMIN) {
-        fecharModalAdmin();
-        document.getElementById("view-professor").classList.add("hidden");
-        document.getElementById("view-admin").classList.remove("hidden");
-        renderizarAdminPlanilhas();
-      } else {
-        document.getElementById("erro-senha").classList.remove("hidden");
-      }
-    }
-
-    function sairAdmin() {
-      document.getElementById("view-admin").classList.add("hidden");
-      document.getElementById("view-professor").classList.remove("hidden");
-    }
-
+    // 7. PAINEL ADMINISTRATIVO (LEITURA ONLINE DAS PLANILHAS GOOGLE)
+    // =========================================================================
     async function renderizarAdminPlanilhas() {
       const containerAbas = document.getElementById("filtro-escolas-admin");
       containerAbas.innerHTML = ESCOLAS.map(esc => `
@@ -531,20 +804,8 @@
         </button>
       `).join("");
 
-      const theadRow = document.querySelector("#view-admin thead tr");
-      theadRow.innerHTML = `
-        <th class="p-3">Mês</th>
-        <th class="p-3">Data Aula</th>
-        <th class="p-3">Professor(a)</th>
-        <th class="p-3">1º Horário</th>
-        <th class="p-3">2º Horário</th>
-        <th class="p-3">3º Horário</th>
-        <th class="p-3">4º Horário</th>
-        <th class="p-3">5º Horário</th>
-      `;
-
       const tbody = document.getElementById("tabela-registros-corpo");
-      tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-blue-700 font-semibold">Carregando registros da planilha de ${escolaFiltroAtiva}...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-blue-700 font-semibold">Carregando registros online de ${escolaFiltroAtiva}...</td></tr>`;
 
       const urlApi = CONFIG_APIS_ESCOLAS[escolaFiltroAtiva];
 
@@ -630,3 +891,6 @@
       link.download = `Diario_${escolaFiltroAtiva.replace(/\s+/g, "_")}.csv`;
       link.click();
     }
+  </script>
+</body>
+</html>
