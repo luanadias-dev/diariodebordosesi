@@ -219,11 +219,11 @@
     // 1. APIS DO GOOGLE SHEETS INTEGRADAS POR UNIDADE ESCOLAR (/exec)
     // =========================================================================
     const CONFIG_APIS_ESCOLAS = {
-      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbzeE7ujdp9FP5msy_hWuGBlx9hCiwmlOP4jKuOxpougksEpo00YIyvJGR_F433R3NCb/exec",
-      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbwflC1rLhyRmn-6gi5B5Pfc-hq2yUGPHAhAZHfLDVpeGemZKkX9ewsqy5ocmc6BA_xg/exec",
-      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbxBlncabbMIJLWsIi7jwFQPAnmcx5ZFUa7mLErX4MrhGcCgJ8l0e9rKvTB5EP_-6RysfQ/exec",
-      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbxa_L-JxYfWkac8_Jshf8C0opHvyuezCoSQuzbBoUK3G8ISapSKRyn_WKEImbYM5AMz/exec",
-      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbyk8VID9ZUXgVDeRXQvgYEFh9tMT83N_HVM5nHBJ6fJuoIn9FCP8qdD7IO_LYuOVnhTqA/exec"
+      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyw3Wm6rwZnvKNLe1y9luVKuQFW11XmqFME4Se7KiAoPnquBEwmLK2i5BZuv-bNOTBw/exec",
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbxl8Mr5M6jBKBjI6Ug1JcP9tZCIX3-zqrm3H4MVqRfYje3xX-UgpEusu4El0LSLseme/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbwxo5qW2SNGp5kftdGHU-kijnCxDBTUv9R35kb__I780cHt30EJuOjXARHht5uGF9KRfQ/exec",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbwX_kC7WuP_M82GM_cmSN7VZNLuA4yPMdB-jSn_YV2E-r81KgypRi3qI-rzFGcs4J0O/exec",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbwJ0Rk02UwsoU5fj1OWzOxD2IrSaF-GPy_ntsQ52ZeRfIo4pW6qIr6_3jVfYGbzFkE-yQ/exec"
     };
 
     // =========================================================================
@@ -489,9 +489,11 @@
       btnEnviar.textContent = "Registrar Diário de Bordo";
     });
 
+   // =========================================================================
+    // 5. PAINEL ADMINISTRATIVO (LEITURA EM TEMPO REAL DAS PLANILHAS GOOGLE)
     // =========================================================================
-    // 5. PAINEL ADMINISTRATIVO (VISUALIZAÇÃO DAS PLANILHAS POR ESCOLA)
-    // =========================================================================
+    let registrosPainelOnline = [];
+
     function abrirModalAdmin() {
       document.getElementById("erro-senha").classList.add("hidden");
       document.getElementById("input-senha-admin").value = "";
@@ -520,7 +522,7 @@
       document.getElementById("view-professor").classList.remove("hidden");
     }
 
-    function renderizarAdminPlanilhas() {
+    async function renderizarAdminPlanilhas() {
       const containerAbas = document.getElementById("filtro-escolas-admin");
       containerAbas.innerHTML = ESCOLAS.map(esc => `
         <button onclick="selecionarEscolaAdmin('${esc}')"
@@ -529,38 +531,67 @@
         </button>
       `).join("");
 
-      const filtrados = registrosLocais.filter(r => r.escola === escolaFiltroAtiva);
+      const theadRow = document.querySelector("#view-admin thead tr");
+      theadRow.innerHTML = `
+        <th class="p-3">Mês</th>
+        <th class="p-3">Data Aula</th>
+        <th class="p-3">Professor(a)</th>
+        <th class="p-3">1º Horário</th>
+        <th class="p-3">2º Horário</th>
+        <th class="p-3">3º Horário</th>
+        <th class="p-3">4º Horário</th>
+        <th class="p-3">5º Horário</th>
+      `;
+
       const tbody = document.getElementById("tabela-registros-corpo");
+      tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-blue-700 font-semibold">Carregando registros da planilha de ${escolaFiltroAtiva}...</td></tr>`;
 
-      if (filtrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Nenhum registro salvo localmente para esta escola ainda.</td></tr>`;
-        return;
+      const urlApi = CONFIG_APIS_ESCOLAS[escolaFiltroAtiva];
+
+      try {
+        const resposta = await fetch(urlApi);
+        const json = await resposta.json();
+        registrosPainelOnline = json.registros || [];
+
+        if (registrosPainelOnline.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Nenhum registro encontrado na planilha desta escola ainda.</td></tr>`;
+          return;
+        }
+
+        const formatarCelulaOnline = (texto) => {
+          if (!texto || texto === "Horário Livre / Janela") {
+            return `<span class="text-slate-400">Livre</span>`;
+          }
+          const partes = texto.split(" | ");
+          const turma = partes[0] || "-";
+          const comp = partes[1] || "";
+          const cont = partes[2] || "";
+          const fb = partes[3] ? partes[3].replace(/^Feedback:\s*/i, "") : "";
+
+          return `
+            <strong>${turma}</strong><br>
+            <span class="text-blue-700 font-medium">${comp}</span><br>
+            <span class="text-slate-600">${cont}</span>
+            ${fb ? `<div class="mt-1 pt-1 border-t border-slate-200 text-[11px] text-slate-700"><em>Feedback:</em> ${fb}</div>` : ""}
+          `;
+        };
+
+        tbody.innerHTML = registrosPainelOnline.map(r => `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="p-3 whitespace-nowrap text-slate-500 font-medium">${r.aba}</td>
+            <td class="p-3 whitespace-nowrap font-semibold">${r.dataAula}</td>
+            <td class="p-3 font-medium">${r.professor}</td>
+            <td class="p-3">${formatarCelulaOnline(r.horarios[0])}</td>
+            <td class="p-3">${formatarCelulaOnline(r.horarios[1])}</td>
+            <td class="p-3">${formatarCelulaOnline(r.horarios[2])}</td>
+            <td class="p-3">${formatarCelulaOnline(r.horarios[3])}</td>
+            <td class="p-3">${formatarCelulaOnline(r.horarios[4])}</td>
+          </tr>
+        `).join("");
+
+      } catch (erro) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-600 font-semibold">Não foi possível carregar os dados online. Verifique se o Apps Script desta escola foi atualizado com Nova Versão.</td></tr>`;
       }
-
-      const formatarCelula = (h) => {
-        if (!h || (!h.turma && !h.componente && !h.feedback)) return `<span class="text-slate-400">Livre</span>`;
-        return `
-          <strong>${h.turma || "-"}</strong><br>
-          <span class="text-blue-700 font-medium">${h.componente || ""}</span><br>
-          <span class="text-slate-600">${h.conteudo || ""}</span>
-          ${h.feedback ? `<div class="mt-1 pt-1 border-t border-slate-200 text-[11px] text-slate-700"><em>Feedback:</em> ${h.feedback}</div>` : ""}
-        `;
-      };
-
-      tbody.innerHTML = filtrados.map(r => `
-        <tr class="hover:bg-slate-50 align-top">
-          <td class="p-3 whitespace-nowrap font-semibold">${r.data.split("-").reverse().join("/")}</td>
-          <td class="p-3">${r.professor}</td>
-          <td class="p-3">${formatarCelula(r.horarios[0])}</td>
-          <td class="p-3">${formatarCelula(r.horarios[1])}</td>
-          <td class="p-3">${formatarCelula(r.horarios[2])}</td>
-          <td class="p-3">${formatarCelula(r.horarios[3])}</td>
-          <td class="p-3">${formatarCelula(r.horarios[4])}</td>
-          <td class="p-3 text-center">
-            <button onclick="excluirRegistro(${r.id})" class="text-red-600 hover:underline font-semibold">Excluir</button>
-          </td>
-        </tr>
-      `).join("");
     }
 
     function selecionarEscolaAdmin(esc) {
@@ -568,38 +599,27 @@
       renderizarAdminPlanilhas();
     }
 
-    function excluirRegistro(id) {
-      if (!confirm("Deseja remover este registro da visualização local?")) return;
-      registrosLocais = registrosLocais.filter(r => r.id !== id);
-      localStorage.setItem("df_registros", JSON.stringify(registrosLocais));
-      renderizarAdminPlanilhas();
-    }
-
     function exportarCSVAtivo() {
-      const filtrados = registrosLocais.filter(r => r.escola === escolaFiltroAtiva);
-      if (filtrados.length === 0) {
-        alert("Não há registros para exportar nesta escola.");
+      if (!registrosPainelOnline || registrosPainelOnline.length === 0) {
+        alert("Não há registros carregados para exportar nesta escola.");
         return;
       }
 
-      const fmt = (h) => (!h || (!h.turma && !h.componente && !h.feedback))
-        ? "Livre"
-        : `${h.turma} | ${h.componente} | ${h.conteudo} | Feedback: ${h.feedback || ""}`;
-
       const linhas = [
-        ["Data da Aula", "Professor(a)", "Escola", "1º Horário", "2º Horário", "3º Horário", "4º Horário", "5º Horário"]
+        ["Mês/Ano", "Data da Aula", "Escola", "Professor(a)", "1º Horário", "2º Horário", "3º Horário", "4º Horário", "5º Horário"]
       ];
 
-      filtrados.forEach(r => {
+      registrosPainelOnline.forEach(r => {
         linhas.push([
-          r.data.split("-").reverse().join("/"),
+          r.aba,
+          r.dataAula,
+          escolaFiltroAtiva,
           r.professor,
-          r.escola,
-          fmt(r.horarios[0]),
-          fmt(r.horarios[1]),
-          fmt(r.horarios[2]),
-          fmt(r.horarios[3]),
-          fmt(r.horarios[4])
+          r.horarios[0],
+          r.horarios[1],
+          r.horarios[2],
+          r.horarios[3],
+          r.horarios[4]
         ]);
       });
 
@@ -610,6 +630,3 @@
       link.download = `Diario_${escolaFiltroAtiva.replace(/\s+/g, "_")}.csv`;
       link.click();
     }
-  </script>
-</body>
-</html>
