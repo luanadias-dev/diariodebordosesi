@@ -222,48 +222,91 @@
       </form>
     </section>
 
-    <!-- ======================================================================= -->
-    <!-- PAINEL DA ADMINISTRADORA (VISUALIZAÇÃO DAS PLANILHAS POR ESCOLA)        -->
+   <!-- ======================================================================= -->
+    <!-- PAINEL DA ADMINISTRADORA (DIÁRIOS + GRADE SEMANAL DE PLANEJAMENTO)      -->
     <!-- ======================================================================= -->
     <section id="view-admin" class="hidden space-y-5">
       <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Painel Exclusivo da Administradora</span>
-          <h2 class="text-base sm:text-lg font-bold leading-snug">Visualização Online das Planilhas por Escola</h2>
+          <h2 class="text-base sm:text-lg font-bold leading-snug">Acompanhamento de Diários e Planejamento Semanal</h2>
         </div>
-        <button onclick="renderizarAdminPlanilhas()" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-500 text-xs font-bold px-4 py-2.5 rounded-lg text-center">
+        <button onclick="atualizarDadosAdminAtual()" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-500 text-xs font-bold px-4 py-2.5 rounded-lg text-center">
           Atualizar Dados Agora
         </button>
       </div>
 
+      <!-- Filtro de Escolas (comum às duas visualizações) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex flex-wrap gap-1.5" id="filtro-escolas-admin"></div>
-          <button onclick="exportarCSVAtivo()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">
-            Exportar Planilha da Escola (.CSV / Excel)
+        <div class="flex flex-wrap gap-1.5 pb-3 border-b border-slate-100" id="filtro-escolas-admin"></div>
+
+        <!-- Sub-abas do Painel Admin -->
+        <div class="flex flex-wrap gap-2">
+          <button id="admin-tab-diario" onclick="alternarSubAbaAdmin('diario')"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white transition">
+            Diários de Bordo Registrados
+          </button>
+          <button id="admin-tab-plan" onclick="alternarSubAbaAdmin('planejamento')"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Grade de Planejamento Semanal (Horário CT)
           </button>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs min-w-[820px]">
-            <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th class="p-3">Mês</th>
-                <th class="p-3">Data Aula</th>
-                <th class="p-3">Professor(a)</th>
-                <th class="p-3">1º Horário</th>
-                <th class="p-3">2º Horário</th>
-                <th class="p-3">3º Horário</th>
-                <th class="p-3">4º Horário</th>
-                <th class="p-3">5º Horário</th>
-              </tr>
-            </thead>
-            <tbody id="tabela-registros-corpo" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <!-- VISÃO A: DIÁRIOS DE BORDO -->
+        <div id="admin-box-diario" class="space-y-4">
+          <div class="flex justify-end">
+            <button onclick="exportarCSVAtivo()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">
+              Exportar Diários da Escola (.CSV / Excel)
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs min-w-[820px]">
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Mês</th>
+                  <th class="p-3">Data Aula</th>
+                  <th class="p-3">Professor(a)</th>
+                  <th class="p-3">1º Horário</th>
+                  <th class="p-3">2º Horário</th>
+                  <th class="p-3">3º Horário</th>
+                  <th class="p-3">4º Horário</th>
+                  <th class="p-3">5º Horário</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-registros-corpo" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VISÃO B: PLANEJAMENTO SEMANAL ESTILO PLANILHA (SEGUNDA A SEXTA) -->
+        <div id="admin-box-plan" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <label for="admin-filtro-prof-plan" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                Professor(a)
+              </label>
+              <select id="admin-filtro-prof-plan" onchange="atualizarSelectSemanasAdmin()"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600">
+                <option value="">Carregando...</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="admin-filtro-semana-plan" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                Semana Planejada (Segunda a Sexta)
+              </label>
+              <select id="admin-filtro-semana-plan" onchange="renderizarGradeSemanalAdmin()"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600">
+                <option value="">Selecione a semana...</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="admin-grade-plan-wrapper" class="overflow-x-auto"></div>
         </div>
       </div>
     </section>
-
   </main>
 
   <!-- RODAPÉ -->
@@ -792,10 +835,13 @@
       btnEnviar.textContent = "Registrar Diário de Bordo";
     });
 
+ // =========================================================================
+    // 7. PAINEL ADMINISTRATIVO (DIÁRIOS + GRADE DE PLANEJAMENTO SEMANAL)
     // =========================================================================
-    // 7. PAINEL ADMINISTRATIVO (LEITURA ONLINE DAS PLANILHAS GOOGLE)
-    // =========================================================================
-    async function renderizarAdminPlanilhas() {
+    let subAbaAdminAtiva = "diario";
+    let planejamentosPainelOnline = [];
+
+    function renderizarBotoesEscolasAdmin() {
       const containerAbas = document.getElementById("filtro-escolas-admin");
       containerAbas.innerHTML = ESCOLAS.map(esc => `
         <button onclick="selecionarEscolaAdmin('${esc}')"
@@ -803,7 +849,46 @@
           ${esc}
         </button>
       `).join("");
+    }
 
+    function alternarSubAbaAdmin(aba) {
+      subAbaAdminAtiva = aba;
+      const btnDiario = document.getElementById("admin-tab-diario");
+      const btnPlan = document.getElementById("admin-tab-plan");
+      const boxDiario = document.getElementById("admin-box-diario");
+      const boxPlan = document.getElementById("admin-box-plan");
+
+      if (aba === "diario") {
+        boxDiario.classList.remove("hidden");
+        boxPlan.classList.add("hidden");
+        btnDiario.className = "px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white transition";
+        btnPlan.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+        renderizarAdminPlanilhas();
+      } else {
+        boxDiario.classList.add("hidden");
+        boxPlan.classList.remove("hidden");
+        btnPlan.className = "px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 text-white transition";
+        btnDiario.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+        carregarPlanejamentosAdmin();
+      }
+    }
+
+    function atualizarDadosAdminAtual() {
+      if (subAbaAdminAtiva === "diario") {
+        renderizarAdminPlanilhas();
+      } else {
+        carregarPlanejamentosAdmin();
+      }
+    }
+
+    function selecionarEscolaAdmin(esc) {
+      escolaFiltroAtiva = esc;
+      renderizarBotoesEscolasAdmin();
+      atualizarDadosAdminAtual();
+    }
+
+    async function renderizarAdminPlanilhas() {
+      renderizarBotoesEscolasAdmin();
       const tbody = document.getElementById("tabela-registros-corpo");
       tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-blue-700 font-semibold">Carregando registros online de ${escolaFiltroAtiva}...</td></tr>`;
 
@@ -855,9 +940,187 @@
       }
     }
 
-    function selecionarEscolaAdmin(esc) {
-      escolaFiltroAtiva = esc;
-      renderizarAdminPlanilhas();
+    // =========================================================================
+    // VISUALIZAÇÃO SEMANAL ESTILO PLANILHA (SEGUNDA A SEXTA x 1º AO 5º HORÁRIO)
+    // =========================================================================
+    async function carregarPlanejamentosAdmin() {
+      renderizarBotoesEscolasAdmin();
+      const wrapper = document.getElementById("admin-grade-plan-wrapper");
+      const selProf = document.getElementById("admin-filtro-prof-plan");
+      const selSem = document.getElementById("admin-filtro-semana-plan");
+
+      wrapper.innerHTML = `<div class="p-6 text-center text-xs font-semibold text-teal-700">Carregando planejamentos semanais de ${escolaFiltroAtiva}...</div>`;
+      selProf.innerHTML = `<option value="">Carregando...</option>`;
+      selSem.innerHTML = `<option value="">Carregando...</option>`;
+
+      const urlApi = CONFIG_APIS_ESCOLAS[escolaFiltroAtiva];
+
+      try {
+        const resp = await fetch(`${urlApi}?acao=listar_planejamentos`);
+        const json = await resp.json();
+        planejamentosPainelOnline = json.planejamentos || [];
+
+        if (planejamentosPainelOnline.length === 0) {
+          selProf.innerHTML = `<option value="">Nenhum professor encontrado</option>`;
+          selSem.innerHTML = `<option value="">Nenhuma semana encontrada</option>`;
+          wrapper.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">Nenhum planejamento semanal cadastrado para esta escola ainda.</div>`;
+          return;
+        }
+
+        const professores = [...new Set(planejamentosPainelOnline.map(p => p.professor))].sort();
+        selProf.innerHTML = professores.map(p => `<option value="${p}">${p}</option>`).join("");
+        atualizarSelectSemanasAdmin();
+
+      } catch (err) {
+        wrapper.innerHTML = `<div class="p-6 text-center text-xs font-semibold text-red-600 border border-red-200 rounded-xl">Erro ao carregar planejamentos. Confirme se o Apps Script desta escola foi implantado como Nova Versão.</div>`;
+      }
+    }
+
+    function obterSegundaDaSemana(dataBr) {
+      const [dd, mm, yyyy] = dataBr.split("/").map(Number);
+      const dt = new Date(yyyy, mm - 1, dd);
+      const day = dt.getDay();
+      const diff = day === 0 ? -6 : (1 - day);
+      dt.setDate(dt.getDate() + diff);
+      return dt;
+    }
+
+    function formatarDataBr(dt) {
+      const dd = String(dt.getDate()).padStart(2, "0");
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const yyyy = dt.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function atualizarSelectSemanasAdmin() {
+      const profAtivo = document.getElementById("admin-filtro-prof-plan").value;
+      const selSem = document.getElementById("admin-filtro-semana-plan");
+
+      const registrosProf = planejamentosPainelOnline.filter(p => p.professor === profAtivo);
+      const mapaSemanas = new Map();
+
+      registrosProf.forEach(r => {
+        if (!r.dataAula || !r.dataAula.includes("/")) return;
+        const seg = obterSegundaDaSemana(r.dataAula);
+        const sex = new Date(seg);
+        sex.setDate(seg.getDate() + 4);
+
+        const chaveIso = `${seg.getFullYear()}-${String(seg.getMonth() + 1).padStart(2, "0")}-${String(seg.getDate()).padStart(2, "0")}`;
+        const rotulo = `Semana de ${formatarDataBr(seg)} à ${formatarDataBr(sex)}`;
+        mapaSemanas.set(chaveIso, { chaveIso, seg, rotulo });
+      });
+
+      const semanasOrdenadas = [...mapaSemanas.values()].sort((a, b) => b.chaveIso.localeCompare(a.chaveIso));
+
+      if (semanasOrdenadas.length === 0) {
+        selSem.innerHTML = `<option value="">Sem semanas registradas</option>`;
+        document.getElementById("admin-grade-plan-wrapper").innerHTML = "";
+        return;
+      }
+
+      selSem.innerHTML = semanasOrdenadas.map(s => `<option value="${s.chaveIso}">${s.rotulo}</option>`).join("");
+      renderizarGradeSemanalAdmin();
+    }
+
+    function renderizarGradeSemanalAdmin() {
+      const profAtivo = document.getElementById("admin-filtro-prof-plan").value;
+      const semanaIso = document.getElementById("admin-filtro-semana-plan").value;
+      const wrapper = document.getElementById("admin-grade-plan-wrapper");
+
+      if (!profAtivo || !semanaIso) return;
+
+      const [yyyy, mm, dd] = semanaIso.split("-").map(Number);
+      const dataSeg = new Date(yyyy, mm - 1, dd);
+      const dataSex = new Date(dataSeg);
+      dataSex.setDate(dataSeg.getDate() + 4);
+
+      const diasSemanaNomes = ["SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA"];
+      const mesesAbrev = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+      const datasDaSemana = [];
+      for (let d = 0; d < 5; d++) {
+        const dt = new Date(dataSeg);
+        dt.setDate(dataSeg.getDate() + d);
+        datasDaSemana.push({
+          nomeDia: diasSemanaNomes[d],
+          dataCurta: `${String(dt.getDate()).padStart(2, "0")}/${mesesAbrev[dt.getMonth()]}`,
+          dataBr: formatarDataBr(dt)
+        });
+      }
+
+      // Mapeia os dados daquele professor para os 5 dias da semana escolhida
+      const mapaPorData = {};
+      planejamentosPainelOnline
+        .filter(p => p.professor === profAtivo)
+        .forEach(p => { mapaPorData[p.dataAula] = p.horarios || []; });
+
+      let linhasHtml = "";
+      for (let h = 0; h < 5; h++) {
+        let celulasDias = "";
+        for (let d = 0; d < 5; d++) {
+          const infoDia = datasDaSemana[d];
+          const slot = (mapaPorData[infoDia.dataBr] || [])[h];
+
+          const vazio = !slot || (!slot.turma && !slot.componente && !slot.conteudo);
+          const isDisposicao = slot && slot.componente === "CT à disposição";
+
+          if (vazio) {
+            celulasDias += `<td class="border border-slate-400 bg-amber-100/80 p-3 text-center text-slate-400 text-[11px]">—</td>`;
+          } else if (isDisposicao) {
+            celulasDias += `<td class="border border-slate-400 bg-amber-100/80 p-3 text-center font-bold text-slate-800 text-xs">CT À DISPOSIÇÃO</td>`;
+          } else {
+            celulasDias += `
+              <td class="border border-slate-400 bg-sky-100/70 p-2.5 text-center align-middle">
+                <div class="font-bold text-slate-900 text-xs">
+                  ${slot.turma ? slot.turma + " - " : ""}${slot.componente || ""}
+                </div>
+                ${slot.conteudo ? `<div class="mt-1 text-[11px] font-semibold text-blue-800 underline uppercase">${slot.conteudo}</div>` : ""}
+              </td>
+            `;
+          }
+        }
+
+        linhasHtml += `
+          <tr>
+            <td class="border border-slate-400 bg-sky-100/90 p-3 text-center font-extrabold text-slate-900 text-xs whitespace-nowrap">
+              ${h + 1}º HORÁRIO
+            </td>
+            ${celulasDias}
+          </tr>
+        `;
+      }
+
+      wrapper.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-center py-1">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 uppercase">
+              HORÁRIO CT — ${escolaFiltroAtiva} — PROF. ${profAtivo}
+            </h3>
+          </div>
+
+          <table class="w-full border-collapse border border-slate-400 text-xs min-w-[860px]">
+            <thead>
+              <tr>
+                <th rowspan="3" class="border border-slate-400 bg-white p-3 text-center font-extrabold text-sm text-slate-900 w-36">
+                  PLANEJAMENTO<br>SEMANAL
+                </th>
+                <th colspan="5" class="border border-slate-400 bg-blue-700 text-white p-2 text-center font-extrabold uppercase tracking-wide">
+                  SEMANA — ${formatarDataBr(dataSeg)} À ${formatarDataBr(dataSex)}
+                </th>
+              </tr>
+              <tr class="bg-sky-100 text-slate-900 font-extrabold">
+                ${datasDaSemana.map(d => `<th class="border border-slate-400 p-1.5 text-center">${d.nomeDia}</th>`).join("")}
+              </tr>
+              <tr class="bg-blue-700 text-white font-bold">
+                ${datasDaSemana.map(d => `<th class="border border-slate-400 p-1 text-center">${d.dataCurta}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${linhasHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function exportarCSVAtivo() {
