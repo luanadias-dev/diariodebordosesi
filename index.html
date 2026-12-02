@@ -121,7 +121,6 @@
     <div id="menu-professor" class="hidden mb-5 flex flex-wrap gap-2">
       <button id="tab-calendario" onclick="alternarAbaProfessor('calendario')">📅 Calendário</button>
       <button id="tab-diario" onclick="alternarAbaProfessor('diario')">Diário de Bordo (Dia da Aula)</button>
-      <button id="tab-planejamento" onclick="alternarAbaProfessor('planejamento')">Planejamento Semanal (Previsão)</button>
       <button id="tab-meuplan" onclick="alternarAbaProfessor('meuplan')">📋 Meu Planejamento</button>
     </div>
 
@@ -180,40 +179,6 @@
               <span>Registrar Diário de Bordo</span>
             </button>
           </div>
-        </div>
-      </form>
-    </section>
-
-    <!-- ======================================================================= -->
-    <!-- ABA 2: PLANEJAMENTO SEMANAL (SEGUNDA A SEXTA - 1º AO 5º HORÁRIO)        -->
-    <!-- ======================================================================= -->
-    <section id="view-planejamento" class="hidden space-y-5">
-      <form id="form-planejamento" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Previsão Anterior às Aulas</span>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Planejamento Semanal de Aulas</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Preencha a previsão da semana; os dados carregarão automaticamente no Diário de Bordo.</p>
-          </div>
-
-          <div class="w-full md:w-64">
-            <label for="plan-segunda" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Data da Segunda-Feira *
-            </label>
-            <input type="date" id="plan-segunda" required onchange="gerarGradeSemanal()"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 outline-none" />
-          </div>
-        </div>
-
-        <!-- Grade Semanal Responsiva (5 Dias x 5 Horários) -->
-        <div id="grade-semanal-container" class="grid grid-cols-1 lg:grid-cols-5 gap-3"></div>
-
-        <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
-          <p id="status-planejamento" class="text-xs font-medium text-slate-500 text-center sm:text-left"></p>
-          <button type="submit" id="btn-salvar-plan"
-            class="w-full sm:w-auto bg-teal-700 hover:bg-teal-800 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition text-sm">
-            Salvar Planejamento Semanal
-          </button>
         </div>
       </form>
     </section>
@@ -463,10 +428,8 @@
         document.getElementById("campo-escola").value = usuarioLogado.escola;
         document.getElementById("campo-professor").value = usuarioLogado.nome;
         document.getElementById("campo-data").valueAsDate = new Date();
-        definirSegundaFeiraAtual();
 
         gerarCamposHorarios();
-        gerarGradeSemanal();
         carregarPlanosProf();
         alternarAbaProfessor("calendario");
 
@@ -479,7 +442,6 @@
       document.getElementById("barra-usuario-logado").classList.add("hidden");
       document.getElementById("menu-professor").classList.add("hidden");
       document.getElementById("view-professor").classList.add("hidden");
-      document.getElementById("view-planejamento").classList.add("hidden");
       document.getElementById("view-calendario").classList.add("hidden");
       document.getElementById("view-meuplan").classList.add("hidden");
       planosProf = {};
@@ -493,7 +455,6 @@
       const abas = {
         calendario: ["tab-calendario", "view-calendario", "bg-indigo-700"],
         diario: ["tab-diario", "view-professor", "bg-blue-700"],
-        planejamento: ["tab-planejamento", "view-planejamento", "bg-teal-700"],
         meuplan: ["tab-meuplan", "view-meuplan", "bg-teal-700"]
       };
       Object.entries(abas).forEach(([k, [btn, view, cor]]) => {
@@ -505,153 +466,6 @@
       if (aba === "diario") buscarPlanejamentoDoDia();
       if (aba === "meuplan") renderizarMeuPlanejamento();
     }
-
-    // =========================================================================
-    // 4. PLANEJAMENTO SEMANAL (SEGUNDA A SEXTA - 1º AO 5º HORÁRIO)
-    // =========================================================================
-    function definirSegundaFeiraAtual() {
-      const hoje = new Date();
-      const diaSemana = hoje.getDay(); // 0=Dom, 1=Seg...
-      const diff = diaSemana === 0 ? 1 : (1 - diaSemana);
-      const segunda = new Date(hoje);
-      segunda.setDate(hoje.getDate() + diff);
-      document.getElementById("plan-segunda").valueAsDate = segunda;
-    }
-
-    function gerarGradeSemanal() {
-      const container = document.getElementById("grade-semanal-container");
-      const dataBaseStr = document.getElementById("plan-segunda").value;
-      if (!dataBaseStr) return;
-
-      const diasNomes = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
-      const opcoesTurma = TURMAS.map(t => `<option value="${t}">${t}</option>`).join("");
-      const opcoesComp = COMPONENTES_PLANEJAMENTO.map(c => `<option value="${c}">${c}</option>`).join("");
-
-      const [ano, mes, dia] = dataBaseStr.split("-").map(Number);
-      const dataSeg = new Date(ano, mes - 1, dia);
-
-      container.innerHTML = "";
-
-      for (let d = 0; d < 5; d++) {
-        const dataAtual = new Date(dataSeg);
-        dataAtual.setDate(dataSeg.getDate() + d);
-
-        const yyyy = dataAtual.getFullYear();
-        const mm = String(dataAtual.getMonth() + 1).padStart(2, "0");
-        const dd = String(dataAtual.getDate()).padStart(2, "0");
-        const isoDate = `${yyyy}-${mm}-${dd}`;
-        const brDate = `${dd}/${mm}/${yyyy}`;
-
-        let slotsHtml = "";
-        for (let h = 1; h <= 5; h++) {
-          slotsHtml += `
-            <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
-              <span class="inline-block text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded">
-                ${h}º Horário
-              </span>
-              <select id="plan-turma-${d}-${h}" class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs bg-white">
-                <option value="">Turma (Livre)</option>
-                ${opcoesTurma}
-              </select>
-              <select id="plan-comp-${d}-${h}" onchange="ajustarSlotPlan(${d}, ${h})" class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs bg-white">
-                <option value="">Componente...</option>
-                ${opcoesComp}
-              </select>
-              <input type="text" id="plan-cont-${d}-${h}" placeholder="Conteúdo previsto * (Ex: Diagnóstica)"
-                class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
-            </div>
-          `;
-        }
-
-        const coluna = document.createElement("div");
-        coluna.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5";
-        coluna.dataset.iso = isoDate;
-        coluna.dataset.diaSemana = diasNomes[d];
-        coluna.innerHTML = `
-          <div class="text-center border-b border-slate-200 pb-2">
-            <p class="text-xs font-extrabold text-slate-800 uppercase">${diasNomes[d]}</p>
-            <p class="text-xs font-bold text-teal-700">${brDate}</p>
-          </div>
-          <div class="space-y-2.5">${slotsHtml}</div>
-        `;
-        container.appendChild(coluna);
-      }
-    }
-
-    function ajustarSlotPlan(d, h) {
-      const comp = document.getElementById(`plan-comp-${d}-${h}`).value;
-      const cont = document.getElementById(`plan-cont-${d}-${h}`);
-      if (comp === "CT à disposição") {
-        cont.value = "CT à disposição";
-        cont.disabled = true;
-        cont.classList.add("bg-slate-200", "text-slate-500");
-      } else {
-        if (cont.value === "CT à disposição") cont.value = "";
-        cont.disabled = false;
-        cont.classList.remove("bg-slate-200", "text-slate-500");
-      }
-    }
-
-    document.getElementById("form-planejamento").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const colunas = document.querySelectorAll("#grade-semanal-container > div");
-      const dias = [];
-
-      colunas.forEach((col, d) => {
-        const horarios = [];
-        for (let h = 1; h <= 5; h++) {
-          horarios.push({
-            turma: document.getElementById(`plan-turma-${d}-${h}`).value,
-            componente: document.getElementById(`plan-comp-${d}-${h}`).value,
-            conteudo: document.getElementById(`plan-cont-${d}-${h}`).value.trim()
-          });
-        }
-        dias.push({
-          data: col.dataset.iso,
-          diaSemana: col.dataset.diaSemana,
-          horarios
-        });
-      });
-
-      for (const dia of dias) {
-        for (let h = 0; h < 5; h++) {
-          const x = dia.horarios[h];
-          if ((x.turma || x.componente) && !x.conteudo) {
-            alert(`${dia.diaSemana}, ${h + 1}º horário: o campo "Conteúdo previsto" é obrigatório.`);
-            return;
-          }
-        }
-      }
-
-      const btn = document.getElementById("btn-salvar-plan");
-      const status = document.getElementById("status-planejamento");
-      btn.disabled = true;
-      btn.textContent = "Salvando planejamento...";
-
-      const urlEscola = CONFIG_APIS_ESCOLAS[usuarioLogado.escola];
-
-      try {
-        await fetch(urlEscola, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            acao: "salvar_planejamento",
-            escola: usuarioLogado.escola,
-            professor: usuarioLogado.nome,
-            dias
-          })
-        });
-        status.textContent = "Planejamento semanal salvo com sucesso! Ele já está disponível para o Diário de Bordo.";
-        status.className = "text-xs font-bold text-teal-700";
-      } catch (err) {
-        status.textContent = "Erro de conexão ao salvar o planejamento.";
-        status.className = "text-xs font-bold text-red-600";
-      }
-
-      btn.disabled = false;
-      btn.textContent = "Salvar Planejamento Semanal";
-    });
 
     // =========================================================================
     // 5. BUSCA AUTOMÁTICA DO PLANEJAMENTO PARA O DIÁRIO DE BORDO
