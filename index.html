@@ -361,11 +361,11 @@
     // 2. APIS DAS 5 UNIDADES ESCOLARES (/exec)
     // =========================================================================
     const CONFIG_APIS_ESCOLAS = {
-      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyVNFPKCSc6Hi3vE1Y0ieRUcIZSXfwkpuzMDsNww12npAsOsJQLSe-2aLorj76PlL6ATA/exec",
-      "EM Prof Luizmar Antônio dos Santos": "",
-      "EM Prof Nelson Bonilha": "",
-      "EM Freitas de Azevedo": "",
-      "EM Profª Stella Saraiva Peano": ""
+      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbwuNArVlL4SkGJyqKu6MhdLKjJ6zbnKLFh6Ia08PDDe60pC8mSypQkTkKNnreHlXKgJ/exec",
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbyHTnTwWvddJjrFcMTP2sekgOx0F6Awu7MkVmjgFA43texLJQdJIlGLaknvAj8mUqc/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbw2cmgvV8Z0_RuA4yG2QA-lTakRNAgqP5A3QVEi1X6YzPZztIiZJYXaRL95NjboKBiHHQ/exec",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbxSG9DDauuVKmD-HflzhVu6xuCPDGoR18H28-aQsfIU4O97o48HF95linpNQ_dD4wBp/exec",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycby9gs6nqYD0pMcsCDRiXIAQYgzgx2_u3SzEn2ZbRgH-iqAhrz0HLYu1nIzAkMwwdg5kzw/exec"
     };
 
     const ESCOLAS = Object.keys(CONFIG_APIS_ESCOLAS);
@@ -993,17 +993,27 @@
 
     // ---- Painel admin: horário de cada escola ----
     let horariosAdmin = {};
+    let errosAdmin = {};
     let semAdm = -1;
 
     async function carregarHorariosAdmin() {
       renderizarBotoesEscolasAdmin();
       document.getElementById("admin-horario-wrapper").innerHTML = `<div class="p-6 text-center text-xs font-semibold text-indigo-700">Carregando horários das escolas...</div>`;
       await Promise.all(ESCOLAS.map(async esc => {
+        delete errosAdmin[esc];
         try {
-          const r = await fetch(`${CONFIG_APIS_ESCOLAS[esc]}?acao=buscar_horario_escola`);
-          const j = await r.json();
-          horariosAdmin[esc] = j.encontrado ? j : null;
-        } catch (e) { horariosAdmin[esc] = null; }
+          const r = await fetch(`${CONFIG_APIS_ESCOLAS[esc]}?acao=buscar_horario_escola&_=${Date.now()}`);
+          const txt = await r.text();
+          let j = null;
+          try { j = JSON.parse(txt); } catch (x) { /* resposta não é JSON */ }
+          if (!j) errosAdmin[esc] = "O script respondeu algo que não é JSON (provável página de erro ou de login do Google). Confira se a implantação está com acesso \"Qualquer pessoa\".";
+          else if (j.status === "erro") errosAdmin[esc] = "O script retornou erro: " + (j.mensagem || "sem detalhes");
+          else if (j.encontrado === undefined) errosAdmin[esc] = "O script desta escola ainda é a versão antiga (não reconhece o horário). Cole o código novo e publique uma Nova versão em Implantar > Gerenciar implantações.";
+          horariosAdmin[esc] = j && j.encontrado ? j : null;
+        } catch (e) {
+          horariosAdmin[esc] = null;
+          errosAdmin[esc] = "Não foi possível acessar o script desta escola (" + e.message + ").";
+        }
       }));
       semAdm = -1;
       renderizarHorarioAdmin();
@@ -1011,11 +1021,14 @@
 
     function renderizarHorarioAdmin() {
       const wrap = document.getElementById("admin-horario-wrapper"), h = horariosAdmin[escolaFiltroAtiva];
-      const resumo = ESCOLAS.map(esc => { const ok = horariosAdmin[esc];
-        return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}">${ok ? "✔" : "•"} ${esc}${ok ? "" : " (pendente)"}</span>`; }).join("");
+      const resumo = ESCOLAS.map(esc => { const ok = horariosAdmin[esc], err = errosAdmin[esc];
+        const cls = ok ? "bg-emerald-100 text-emerald-800" : (err ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500");
+        return `<button type="button" onclick="selecionarEscolaAdmin('${esc}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cls}">${ok ? "✔" : (err ? "⚠" : "•")} ${esc}${ok ? "" : (err ? " (erro)" : " (pendente)")}</button>`; }).join("");
       if (!h) {
         wrap.innerHTML = `<div class="flex flex-wrap gap-1.5 mb-4">${resumo}</div>
-          <div class="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">${escolaFiltroAtiva} ainda não cadastrou o horário.</div>`;
+          ${errosAdmin[escolaFiltroAtiva]
+            ? `<div class="p-5 text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl"><b>Não foi possível ler o horário de ${escolaFiltroAtiva}.</b><br>${errosAdmin[escolaFiltroAtiva]}</div>`
+            : `<div class="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl">${escolaFiltroAtiva} ainda não cadastrou o horário.<br><span class="text-slate-400">O script respondeu normalmente, mas não há horário gravado. Se já foi cadastrado, confira se existe a aba "Horário Escola" na planilha desta escola.</span></div>`}`;
         return;
       }
       const atual = semanaDoCiclo(new Date(), h);
