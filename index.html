@@ -361,11 +361,11 @@
     // 2. APIS DAS 5 UNIDADES ESCOLARES (/exec)
     // =========================================================================
     const CONFIG_APIS_ESCOLAS = {
-      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyVNFPKCSc6Hi3vE1Y0ieRUcIZSXfwkpuzMDsNww12npAsOsJQLSe-2aLorj76PlL6ATA/exec",
-      "EM Prof Luizmar Antônio dos Santos": "",
-      "EM Prof Nelson Bonilha": "",
-      "EM Freitas de Azevedo": "",
-      "EM Profª Stella Saraiva Peano": ""
+      "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbwuNArVlL4SkGJyqKu6MhdLKjJ6zbnKLFh6Ia08PDDe60pC8mSypQkTkKNnreHlXKgJ/exec",
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbyHTnTwWvddJjrFcMTP2sekgOx0F6Awu7MkVmjgFA43texLJQdJIlGLaknvAj8mUqc/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycbw2cmgvV8Z0_RuA4yG2QA-lTakRNAgqP5A3QVEi1X6YzPZztIiZJYXaRL95NjboKBiHHQ/exec",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbxSG9DDauuVKmD-HflzhVu6xuCPDGoR18H28-aQsfIU4O97o48HF95linpNQ_dD4wBp/exec",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycby9gs6nqYD0pMcsCDRiXIAQYgzgx2_u3SzEn2ZbRgH-iqAhrz0HLYu1nIzAkMwwdg5kzw/exec"
     };
 
     const ESCOLAS = Object.keys(CONFIG_APIS_ESCOLAS);
@@ -985,9 +985,23 @@
           method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ acao: "salvar_horario_escola", escola: usuarioLogado.escola, professor: usuarioLogado.nome, ancora: anc, grade: hEdit.grade })
         });
-        horarioEscola = { ancora: anc, grade: JSON.parse(JSON.stringify(hEdit.grade)) };
-        renderizarCalendario();
-        st.className = "text-xs font-semibold text-emerald-700"; st.textContent = "Horário da escola salvo com sucesso.";
+        // O envio é "no-cors" e não mostra a resposta: relê da planilha para confirmar que gravou de verdade.
+        st.textContent = "Confirmando na planilha...";
+        await new Promise(r => setTimeout(r, 2000));
+        let conf = null;
+        try {
+          const rr = await fetch(`${CONFIG_APIS_ESCOLAS[usuarioLogado.escola]}?acao=buscar_horario_escola&_=${Date.now()}`);
+          conf = await rr.json();
+        } catch (x) { conf = null; }
+        if (conf && conf.encontrado && conf.ancora === anc) {
+          horarioEscola = { ancora: anc, grade: JSON.parse(JSON.stringify(hEdit.grade)) };
+          renderizarCalendario();
+          st.className = "text-xs font-semibold text-emerald-700";
+          st.textContent = `Horário salvo e confirmado na planilha de ${usuarioLogado.escola}.`;
+        } else {
+          st.className = "text-xs font-semibold text-red-600";
+          st.textContent = `NÃO foi gravado na planilha de ${usuarioLogado.escola}. O script dessa escola provavelmente está desatualizado: cole o código novo e publique uma Nova versão em Implantar > Gerenciar implantações.`;
+        }
       } catch (e) { st.className = "text-xs font-semibold text-red-600"; st.textContent = "Erro de conexão ao salvar."; }
     }
 
