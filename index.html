@@ -122,7 +122,7 @@
       <button id="tab-calendario" onclick="alternarAbaProfessor('calendario')">📅 Calendário</button>
       <button id="tab-diario" onclick="alternarAbaProfessor('diario')">Diário de Bordo (Dia da Aula)</button>
       <button id="tab-horario" onclick="alternarAbaProfessor('horario')">🏫 Horário da Escola</button>
-      <button id="tab-meuplan" onclick="alternarAbaProfessor('meuplan')">📋 Meu Planejamento</button>
+      <button id="tab-meuplan" onclick="alternarAbaProfessor('meuplan')">📋 <span id="tab-meuplan-txt">Meu Planejamento</span></button>
     </div>
 
     <!-- ======================================================================= -->
@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-3 mb-3">
           <div>
             <h2 id="cal-titulo" class="text-lg font-extrabold text-slate-900"></h2>
-            <p class="text-xs text-slate-500">Toque em um dia para planejar, marcar feriado/recesso ou registrar o diário</p>
+            <p id="cal-sub" class="text-xs text-slate-500">Toque em um dia para planejar, marcar feriado/recesso ou registrar o diário</p>
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="mudarMes(-1)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50">‹</button>
@@ -309,7 +309,7 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Consulta</span>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Meu Planejamento Semanal</h2>
+            <h2 id="meuplan-titulo" class="text-base sm:text-lg font-extrabold text-slate-800">Meu Planejamento Semanal</h2>
           </div>
           <div class="flex gap-2 items-end w-full md:w-auto">
             <select id="meuplan-semana" onchange="renderizarMeuPlanejamento()" class="flex-1 md:w-72 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-teal-600"></select>
@@ -334,6 +334,7 @@
             <input id="h-ancora" type="date" oninput="hEdit.ancora=this.value" class="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-600" />
           </div>
         </div>
+        <p id="h-ultima" class="text-[11px] text-slate-500"></p>
         <div id="horario-editor"></div>
         <div class="flex items-center gap-3">
           <button type="button" onclick="salvarHorarioEscola()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Salvar Horário da Escola</button>
@@ -450,17 +451,34 @@
       btn.textContent = "Entrar no Sistema";
     });
 
+    const ehAte = () => !!usuarioLogado && String(usuarioLogado.perfil || "").trim().toLowerCase() === "ate";
+    // Professor cujo planejamento é exibido: o próprio usuário ou, para o ATE, o professor vinculado.
+    const profAlvo = () => ehAte() ? String(usuarioLogado.professor || "").trim() : usuarioLogado.nome;
+
     function iniciarSessaoUsuario() {
       document.getElementById("view-login").classList.add("hidden");
       document.getElementById("barra-usuario-logado").classList.remove("hidden");
       document.getElementById("info-usuario-nome").textContent = usuarioLogado.nome;
       document.getElementById("info-usuario-escola").textContent =
-        usuarioLogado.perfil.toLowerCase() === "admin" ? "Administradora" : usuarioLogado.escola;
+        usuarioLogado.perfil.toLowerCase() === "admin" ? "Administradora" : (ehAte() ? "ATE · " : "") + usuarioLogado.escola;
 
       if (usuarioLogado.perfil.toLowerCase() === "admin") {
         document.getElementById("view-admin").classList.remove("hidden");
         renderizarAdminPlanilhas();
+      } else if (ehAte()) {
+        document.getElementById("menu-professor").classList.remove("hidden");
+        document.getElementById("tab-diario").classList.add("hidden");
+        document.getElementById("tab-meuplan-txt").textContent = "Planejamento do Professor";
+        document.getElementById("meuplan-titulo").textContent = "Planejamento Semanal" + (profAlvo() ? " · " + profAlvo() : "");
+        document.getElementById("cal-sub").textContent = "Consulta do planejamento" + (profAlvo() ? " de " + profAlvo() : "") + ". Toque em um dia para ver os horários.";
+        carregarPlanosProf();
+        carregarHorarioEscola();
+        alternarAbaProfessor("calendario");
       } else {
+        document.getElementById("tab-diario").classList.remove("hidden");
+        document.getElementById("tab-meuplan-txt").textContent = "Meu Planejamento";
+        document.getElementById("meuplan-titulo").textContent = "Meu Planejamento Semanal";
+        document.getElementById("cal-sub").textContent = "Toque em um dia para planejar, marcar feriado/recesso ou registrar o diário";
         document.getElementById("menu-professor").classList.remove("hidden");
         document.getElementById("campo-escola").value = usuarioLogado.escola;
         document.getElementById("campo-professor").value = usuarioLogado.nome;
@@ -483,6 +501,7 @@
       document.getElementById("view-calendario").classList.add("hidden");
       document.getElementById("view-meuplan").classList.add("hidden");
       document.getElementById("view-horario").classList.add("hidden");
+      hVersao = { atualizadoEm: "", responsavel: "" };
       horarioEscola = { ancora: "", grade: null };
       planosProf = {};
       diariosProf = {};
@@ -503,6 +522,7 @@
         document.getElementById(view).classList.toggle("hidden", !ativo);
         document.getElementById(btn).className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition " +
           (ativo ? cor + " text-white shadow-xs" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50");
+        if (btn === "tab-diario" && ehAte()) document.getElementById(btn).classList.add("hidden");
       });
       if (aba === "diario") buscarPlanejamentoDoDia();
       if (aba === "meuplan") renderizarMeuPlanejamento();
@@ -714,7 +734,12 @@
     const opcoes = (lista, sel, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${x}" ${x === sel ? "selected" : ""}>${x}</option>`).join("");
 
     async function carregarPlanosProf() {
-      const meu = usuarioLogado.nome.trim().toLowerCase();
+      const meu = profAlvo().toLowerCase();
+      if (ehAte() && !meu) {
+        document.getElementById("cal-status").className = "text-xs font-semibold text-red-600 mt-3";
+        document.getElementById("cal-status").textContent = "Seu perfil ainda não está vinculado a um professor. Procure a coordenação.";
+        renderizarCalendario(); renderizarMeuPlanejamento(); return;
+      }
       try {
         const r = await fetch(`${CONFIG_APIS_ESCOLAS[usuarioLogado.escola]}?acao=listar_planejamentos`);
         const j = await r.json();
@@ -722,7 +747,7 @@
         (j.planejamentos || []).filter(p => p.professor.trim().toLowerCase() === meu)
           .forEach(p => { planosProf[p.dataAula] = p.horarios || []; });
       } catch (e) { /* mantém o que já está em memória */ }
-      try {
+      if (!ehAte()) try {
         const r2 = await fetch(CONFIG_APIS_ESCOLAS[usuarioLogado.escola]);
         const j2 = await r2.json();
         diariosProf = {};
@@ -787,7 +812,8 @@
       slotCtx.iso = iso;
       const d = dataDeIso(iso), pe = planoEfetivo(iso), hs = pe.hs, tipo = tipoDoDia(planosProf[formatarDataBr(d)]);
 
-      const botoes = Object.entries(ESPECIAIS).map(([nome, [emoji, c]]) => `
+      const ro = ehAte();
+      const botoes = ro ? "" : Object.entries(ESPECIAIS).map(([nome, [emoji, c]]) => `
         <button type="button" onclick="marcarDia('${nome}')"
           class="rounded-xl border border-${c}-300 bg-${c}-50 text-${c}-800 text-xs font-bold py-2.5 hover:bg-${c}-100 transition ${tipo === nome ? "ring-2 ring-" + c + "-400" : ""}">
           ${emoji} ${nome}</button>`).join("");
@@ -797,15 +823,15 @@
         const prev = h.turma || h.componente || h.conteudo;
         const reg = horarioRegistrado((diariosProf[formatarDataBr(d)] || [])[i]);
         const txt = prev ? `${h.turma ? h.turma + " · " : ""}${h.componente || ""}${h.conteudo && h.conteudo !== h.componente ? " — " + h.conteudo : ""}` : "Sem plano";
-        return `<button type="button" onclick="abrirModalSlot(${i}, 'plano')"
+        return `<${ro ? "div" : "button type=\"button\" onclick=\"abrirModalSlot(" + i + ", 'plano')\""}
           class="w-full text-left rounded-xl border-2 border-dashed ${reg ? "border-emerald-400 bg-emerald-50" : (prev ? (pe.sugerido ? "border-indigo-300 bg-indigo-50" : "border-teal-300 bg-teal-50") : "border-slate-300 bg-white")} px-3 py-2.5 hover:bg-blue-50 transition">
-          <span class="text-xs font-bold text-blue-800">${i + 1}º horário</span> <span class="text-blue-600">+</span>${reg ? ' <span class="ml-1 text-[10px] font-bold text-emerald-700">✔ diário registrado</span>' : ""}
-          <div class="text-[11px] ${prev ? "text-slate-700" : "text-slate-400 italic"}">${prev && pe.sugerido ? "Horário da escola · " : ""}${txt}</div></button>`;
+          <span class="text-xs font-bold text-blue-800">${i + 1}º horário</span> ${ro ? "" : '<span class="text-blue-600">+</span>'}${reg ? ' <span class="ml-1 text-[10px] font-bold text-emerald-700">✔ diário registrado</span>' : ""}
+          <div class="text-[11px] ${prev ? "text-slate-700" : "text-slate-400 italic"}">${prev && pe.sugerido ? "Horário da escola · " : ""}${txt}</div></${ro ? "div" : "button"}>`;
       }).join("");
 
       abrirModal(cabModal(NOMES_DIA[d.getDay()], formatarDataBr(d)) + `
-        <div class="grid grid-cols-2 gap-2 mb-2">${botoes}</div>
-        <button type="button" onclick="marcarDia('')" class="w-full rounded-xl border border-slate-300 text-xs font-bold py-2.5 mb-3 hover:bg-slate-50">🔀 Definir dia letivo</button>
+        ${ro ? (tipo ? `<div class="mb-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold px-3 py-2 text-center">${ESPECIAIS[tipo][0]} ${tipo}</div>` : "") + `<p class="text-[11px] text-slate-500 mb-2">Somente consulta · ${profAlvo()}</p>` : `<div class="grid grid-cols-2 gap-2 mb-2">${botoes}</div>
+        <button type="button" onclick="marcarDia('')" class="w-full rounded-xl border border-slate-300 text-xs font-bold py-2.5 mb-3 hover:bg-slate-50">🔀 Definir dia letivo</button>`}
         <div class="space-y-2">${linhas}</div>`);
     }
 
@@ -815,6 +841,7 @@
     }
 
     async function salvarDiaPlano(iso, hs) {
+      if (ehAte()) return;
       wiz.sujo = false;
       const d = dataDeIso(iso), st = document.getElementById("cal-status");
       planosProf[formatarDataBr(d)] = hs;
@@ -858,6 +885,7 @@
     }
 
     function abrirModalSlot(i) {
+      if (ehAte()) return;
       if (document.getElementById("m-turma")) guardarSlot();
       iniciarWiz();
       wiz.idx = i;
@@ -903,6 +931,8 @@
     const gradeVazia = () => Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => ({ turma: "", componente: "" }))));
     let horarioEscola = { ancora: "", grade: null };
     let hEdit = { ancora: "", grade: gradeVazia(), semana: 0 };
+    let hVersao = { atualizadoEm: "", responsavel: "" }; // versão que o usuário abriu
+    const hTextoUltima = v => v && v.atualizadoEm ? `Última alteração: ${v.responsavel || "—"} · ${v.atualizadoEm}` : "Horário ainda não cadastrado.";
 
     function semanaDoCiclo(d, h = horarioEscola) {
       if (!h || !h.ancora || !h.grade) return -1;
@@ -928,6 +958,7 @@
         if (j.encontrado) {
           horarioEscola = { ancora: j.ancora, grade: j.grade };
           hEdit = { ancora: j.ancora, grade: JSON.parse(JSON.stringify(j.grade)), semana: 0 };
+          hVersao = { atualizadoEm: j.atualizadoEm || "", responsavel: j.responsavel || "" };
         }
       } catch (e) { /* segue sem horário */ }
       renderizarHorarioEscola();
@@ -946,6 +977,7 @@
       const box = document.getElementById("horario-editor");
       if (!box) return;
       document.getElementById("h-ancora").value = hEdit.ancora || "";
+      document.getElementById("h-ultima").textContent = hTextoUltima(hVersao);
       const sems = [0, 1, 2, 3].map(n => `<button type="button" onclick="hSemana(${n})" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${n === hEdit.semana ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">Semana ${n + 1}</button>`).join("");
       const copiar = hEdit.semana > 0 ? `<button type="button" onclick="hCopiar()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Copiar da Semana ${hEdit.semana}</button>` : "";
       let linhas = "";
@@ -967,8 +999,23 @@
       if (!anc) { alert("Informe a data da segunda-feira da Semana 1."); return; }
       if (dataDeIso(anc).getDay() !== 1 && !confirm("A data informada não é uma segunda-feira. Deseja continuar mesmo assim?")) return;
       hEdit.ancora = anc;
-      st.className = "text-xs font-semibold text-slate-500"; st.textContent = "Salvando...";
+      st.className = "text-xs font-semibold text-slate-500"; st.textContent = "Verificando alterações de outras pessoas...";
       try {
+        // Aviso: alguém (professor ou ATE) pode ter alterado o horário depois que este usuário o abriu.
+        let atual = null;
+        try { const ra = await fetch(`${CONFIG_APIS_ESCOLAS[usuarioLogado.escola]}?acao=buscar_horario_escola&_=${Date.now()}`); atual = await ra.json(); } catch (x) { atual = null; }
+        if (atual && atual.encontrado && (atual.atualizadoEm || "") !== (hVersao.atualizadoEm || "")) {
+          const ok = confirm(`Este horário foi alterado por ${atual.responsavel || "outra pessoa"} em ${atual.atualizadoEm} depois que você o abriu.\n\nOK = salvar mesmo assim (substitui a alteração dela)\nCancelar = não salvar e recarregar o horário atual`);
+          if (!ok) {
+            hEdit = { ancora: atual.ancora, grade: JSON.parse(JSON.stringify(atual.grade)), semana: hEdit.semana };
+            hVersao = { atualizadoEm: atual.atualizadoEm || "", responsavel: atual.responsavel || "" };
+            horarioEscola = { ancora: atual.ancora, grade: JSON.parse(JSON.stringify(atual.grade)) };
+            renderizarHorarioEscola(); renderizarCalendario();
+            st.className = "text-xs font-semibold text-amber-700"; st.textContent = "Nada foi salvo. O horário mais recente foi carregado.";
+            return;
+          }
+        }
+        st.textContent = "Salvando...";
         await fetch(CONFIG_APIS_ESCOLAS[usuarioLogado.escola], {
           method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ acao: "salvar_horario_escola", escola: usuarioLogado.escola, professor: usuarioLogado.nome, ancora: anc, grade: hEdit.grade })
@@ -983,6 +1030,8 @@
         } catch (x) { conf = null; }
         if (conf && conf.encontrado && conf.ancora === anc) {
           horarioEscola = { ancora: anc, grade: JSON.parse(JSON.stringify(hEdit.grade)) };
+          hVersao = { atualizadoEm: conf.atualizadoEm || "", responsavel: conf.responsavel || "" };
+          document.getElementById("h-ultima").textContent = hTextoUltima(hVersao);
           renderizarCalendario();
           st.className = "text-xs font-semibold text-emerald-700";
           st.textContent = `Horário salvo e confirmado na planilha de ${usuarioLogado.escola}.`;
@@ -1071,15 +1120,15 @@
       const chaves = [...semanas.keys()].sort().reverse();
       if (!chaves.length) {
         sel.innerHTML = `<option value="">Sem semanas registradas</option>`;
-        wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">Você ainda não registrou nenhum planejamento. Use a aba Calendário.</div>`;
+        wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">${ehAte() ? (profAlvo() ? "O professor vinculado ainda não registrou nenhum planejamento." : "Seu perfil ainda não está vinculado a um professor.") : "Você ainda não registrou nenhum planejamento. Use a aba Calendário."}</div>`;
         return;
       }
       const atual = sel.value;
       const sexta = s0 => { const x = new Date(s0); x.setDate(x.getDate() + 4); return x; };
       sel.innerHTML = chaves.map(k => `<option value="${k}">Semana de ${formatarDataBr(semanas.get(k))} à ${formatarDataBr(sexta(semanas.get(k)))}</option>`).join("");
       sel.value = chaves.includes(atual) ? atual : chaves[0];
-      const lista = Object.entries(planosProf).map(([br, hs]) => ({ professor: usuarioLogado.nome, dataAula: br, horarios: hs }));
-      wrap.innerHTML = montarGradeSemanalHtml(lista, usuarioLogado.nome, sel.value, usuarioLogado.escola);
+      const lista = Object.entries(planosProf).map(([br, hs]) => ({ professor: profAlvo(), dataAula: br, horarios: hs }));
+      wrap.innerHTML = montarGradeSemanalHtml(lista, profAlvo(), sel.value, usuarioLogado.escola);
     }
 
     document.getElementById("form-diario").addEventListener("submit", async (e) => {
