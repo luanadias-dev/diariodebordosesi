@@ -294,6 +294,11 @@
           </div>
         </div>
         <div id="cal-grade" class="grid grid-cols-7 gap-1.5"></div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-slate-600">
+          <span><i class="inline-block w-3 h-3 rounded bg-teal-50 border border-teal-300 align-middle mr-1"></i>Planejado</span>
+          <span><i class="inline-block w-3 h-3 rounded bg-emerald-600 align-middle mr-1"></i>Diário registrado</span>
+          <span><i class="inline-block w-3 h-3 rounded bg-amber-100 border border-amber-300 align-middle mr-1"></i>Feriado / recesso</span>
+        </div>
         <p id="cal-status" class="text-xs font-semibold text-teal-700 mt-3"></p>
       </div>
     </section>
@@ -362,10 +367,10 @@
     // =========================================================================
     const CONFIG_APIS_ESCOLAS = {
       "EM Afrânio Rodrigues da Cunha": "https://script.google.com/macros/s/AKfycbyVNFPKCSc6Hi3vE1Y0ieRUcIZSXfwkpuzMDsNww12npAsOsJQLSe-2aLorj76PlL6ATA/exec",
-      "EM Prof Luizmar Antônio dos Santos": "",
-      "EM Prof Nelson Bonilha": "",
-      "EM Freitas de Azevedo": "",
-      "EM Profª Stella Saraiva Peano": ""
+      "EM Prof Luizmar Antônio dos Santos": "https://script.google.com/macros/s/AKfycbw_xkIiYay-3EfgU1B8mLW-_xLfPNzjmKUJrixEcgxdqVTGnHTmOwF9ut_ZXc75_Mtg6g/exec",
+      "EM Prof Nelson Bonilha": "https://script.google.com/macros/s/AKfycby0ybExmquE2_hP0gANWm9TycOFgI6J0Xutb9T0vL6S2pv0V8hlqOVt1D_hn_QhFPvc/exec",
+      "EM Freitas de Azevedo": "https://script.google.com/macros/s/AKfycbw0oeMUPvQSry_Do7lYD0qzIxt16kF4qOfTQkVLP2ps79_iq3hwIAaI2kF_TYPLgTy8/exec",
+      "EM Profª Stella Saraiva Peano": "https://script.google.com/macros/s/AKfycbwITm8D_A2-Im81Dvm84rq6kO0chyl8fYNzLe5pvOn_hEL4D92gVX6kJJOVs4qPt_dflA/exec"
     };
 
     const ESCOLAS = Object.keys(CONFIG_APIS_ESCOLAS);
@@ -507,6 +512,18 @@
     // =========================================================================
     // 5. BUSCA AUTOMÁTICA DO PLANEJAMENTO PARA O DIÁRIO DE BORDO
     // =========================================================================
+    function preencherDiario(hs) {
+      hs.forEach((h, idx) => {
+        const num = idx + 1;
+        if (!h) return;
+        document.getElementById(`turma-${num}`).value = h.turma || "";
+        document.getElementById(`comp-${num}`).value = h.componente || "";
+        document.getElementById(`conteudo-${num}`).value = h.conteudo || "";
+        atualizarRegraComponente(num);
+        atualizarObrigatoriedadeFeedback(num);
+      });
+    }
+
     async function buscarPlanejamentoDoDia() {
       const dataIso = document.getElementById("campo-data").value;
       if (!dataIso || !usuarioLogado) return;
@@ -514,35 +531,41 @@
       gerarCamposHorarios(); // Limpa os campos antes de preencher
 
       const banner = document.getElementById("banner-planejamento");
-      banner.textContent = "Verificando se há planejamento semanal cadastrado para esta data...";
-      banner.className = "rounded-xl p-3 text-xs sm:text-sm font-medium bg-blue-50 text-blue-800 border border-blue-200";
-      banner.classList.remove("hidden");
+      const mostrar = (txt, cls) => {
+        banner.textContent = txt;
+        banner.className = "rounded-xl p-3 text-xs sm:text-sm font-medium " + cls;
+        banner.classList.remove("hidden");
+      };
+      const dataBr = formatarDataBr(dataDeIso(dataIso));
 
-      const [ano, mes, dia] = dataIso.split("-");
-      const dataBr = `${dia}/${mes}/${ano}`;
-      const urlEscola = CONFIG_APIS_ESCOLAS[usuarioLogado.escola];
+      // 1) Dia marcado como feriado, recesso, ausência ou greve
+      const esp = tipoDoDia(planosProf[dataBr]);
+      if (esp) {
+        mostrar(`Este dia está marcado como "${esp}" no calendário. Não há aulas previstas para registrar.`, "bg-amber-50 text-amber-800 border border-amber-200");
+        return;
+      }
 
+      // 2) Planejamento salvo (ou horário da escola) já carregado na tela
+      const pe = planoEfetivo(dataIso);
+      if (pe.hs.some(h => h.turma || h.componente || h.conteudo)) {
+        preencherDiario(pe.hs);
+        mostrar(pe.sugerido
+          ? "Horário da escola aplicado: turmas e componentes foram preenchidos. Informe o conteúdo ministrado e as observações de cada aula."
+          : "Planejamento encontrado! Turmas, componentes e conteúdos previstos foram preenchidos automaticamente. Acrescente as observações de cada aula abaixo.",
+          pe.sugerido ? "bg-indigo-50 text-indigo-800 border border-indigo-200" : "bg-teal-50 text-teal-800 border border-teal-200");
+        return;
+      }
+
+      // 3) Nada na tela: consulta a planilha (caso o planejamento ainda não tenha carregado)
+      mostrar("Verificando se há planejamento semanal cadastrado para esta data...", "bg-blue-50 text-blue-800 border border-blue-200");
       try {
-        const urlConsulta = `${urlEscola}?acao=buscar_planejamento&data=${encodeURIComponent(dataBr)}&professor=${encodeURIComponent(usuarioLogado.nome)}`;
-        const resp = await fetch(urlConsulta);
-        const json = await resp.json();
-
-        if (json.encontrado && Array.isArray(json.horarios)) {
-          json.horarios.forEach((h, idx) => {
-            const num = idx + 1;
-            if (!h) return;
-            document.getElementById(`turma-${num}`).value = h.turma || "";
-            document.getElementById(`comp-${num}`).value = h.componente || "";
-            document.getElementById(`conteudo-${num}`).value = h.conteudo || "";
-            atualizarRegraComponente(num);
-            atualizarObrigatoriedadeFeedback(num);
-          });
-
-          banner.textContent = "Planejamento semanal encontrado! Turmas, componentes e conteúdos previstos foram preenchidos automaticamente. Acrescente as observações de cada aula abaixo.";
-          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-semibold bg-teal-50 text-teal-800 border border-teal-200";
+        const urlConsulta = `${CONFIG_APIS_ESCOLAS[usuarioLogado.escola]}?acao=buscar_planejamento&data=${encodeURIComponent(dataBr)}&professor=${encodeURIComponent(usuarioLogado.nome)}&_=${Date.now()}`;
+        const json = await (await fetch(urlConsulta)).json();
+        if (json.encontrado && Array.isArray(json.horarios) && json.horarios.some(h => h && (h.turma || h.componente || h.conteudo))) {
+          preencherDiario(json.horarios);
+          mostrar("Planejamento encontrado! Turmas, componentes e conteúdos previstos foram preenchidos automaticamente. Acrescente as observações de cada aula abaixo.", "bg-teal-50 text-teal-800 border border-teal-200");
         } else {
-          banner.textContent = "Nenhum planejamento prévio encontrado para esta data. Preencha os horários manualmente abaixo.";
-          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 border border-slate-200";
+          mostrar("Nenhum planejamento prévio encontrado para esta data. Preencha os horários manualmente abaixo.", "bg-slate-100 text-slate-600 border border-slate-200");
         }
       } catch (err) {
         banner.classList.add("hidden");
@@ -729,7 +752,7 @@
         const temDiario = !tipo && (diariosProf[formatarDataBr(d)] || []).some(horarioRegistrado);
         let cor = "bg-white border-slate-200 hover:border-blue-400";
         if (tipo) { const c = ESPECIAIS[tipo][1]; cor = `bg-${c}-100 border-${c}-300 text-${c}-800`; }
-        else if (temDiario) cor = "bg-emerald-100 border-emerald-400 text-emerald-800";
+        else if (temDiario) cor = "bg-emerald-600 border-emerald-700 text-white";
         else if (temPlano) cor = "bg-teal-50 border-teal-300 text-teal-800";
         if (d.getMonth() !== mesCal.getMonth() || fds) cor += " opacity-40";
         if (iso === hoje) cor += " ring-2 ring-blue-600";
@@ -818,7 +841,7 @@
     }
 
     // ---- Modal do HORÁRIO em passo a passo (1º ao 5º horário) ----
-    let wiz = { iso: null, idx: 0, modo: "plano", plano: null, diario: null, sujo: false };
+    let wiz = { iso: null, idx: 0, plano: null, sujo: false };
 
     function abrirDiaNovo(iso) { wiz.plano = null; wiz.sujo = false; abrirModalDia(iso); }
 
@@ -827,45 +850,38 @@
       const pe = planoEfetivo(slotCtx.iso), esp = tipoDoDia(pe.hs), lim = x => esp ? "" : (x || "");
       wiz.iso = slotCtx.iso;
       wiz.plano = pe.hs.map(h => ({ turma: lim(h.turma), componente: lim(h.componente), conteudo: lim(h.conteudo) }));
-      wiz.diario = pe.hs.map(h => ({ turma: lim(h.turma), componente: lim(h.componente), conteudo: lim(h.conteudo), feedback: "" }));
     }
 
     function guardarSlot() {
-      const o = wiz[wiz.modo][wiz.idx];
+      const o = wiz.plano[wiz.idx];
       o.turma = val("m-turma"); o.componente = val("m-comp"); o.conteudo = val("m-cont");
-      if (wiz.modo === "diario") o.feedback = val("m-fb");
     }
 
-    function abrirModalSlot(i, modo) {
+    function abrirModalSlot(i) {
       if (document.getElementById("m-turma")) guardarSlot();
       iniciarWiz();
-      wiz.idx = i; wiz.modo = modo;
-      const d = dataDeIso(slotCtx.iso), h = wiz[modo][i], plano = modo === "plano";
-      const aba = (m, t, c) => `<button type="button" onclick="abrirModalSlot(${i}, '${m}')"
-        class="flex-1 rounded-lg px-3 py-2 text-xs font-bold border transition ${modo === m ? c + " text-white border-transparent" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}">${t}</button>`;
-      const passos = [0, 1, 2, 3, 4].map(n => { const x = wiz[modo][n], ok = x.turma || x.componente;
-        return `<button type="button" onclick="abrirModalSlot(${n}, '${modo}')" class="w-8 h-8 rounded-full text-xs font-bold border ${n === i ? "bg-slate-800 text-white border-slate-800" : (ok ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-500 border-slate-300")}">${n + 1}</button>`; }).join("");
+      wiz.idx = i;
+      const d = dataDeIso(slotCtx.iso), h = wiz.plano[i];
+      const passos = [0, 1, 2, 3, 4].map(n => { const x = wiz.plano[n], ok = x.turma || x.componente;
+        return `<button type="button" onclick="abrirModalSlot(${n})" class="w-8 h-8 rounded-full text-xs font-bold border ${n === i ? "bg-slate-800 text-white border-slate-800" : (ok ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-500 border-slate-300")}">${n + 1}</button>`; }).join("");
       const ultimo = i === 4;
-      const principal = plano ? (ultimo ? "Salvar dia completo" : "Salvar planejamento") : (ultimo ? "Registrar dia completo" : "Registrar diário");
-      const voltar = i > 0 ? `abrirModalSlot(${i - 1}, '${modo}')` : "guardarSlot();abrirModalDia(slotCtx.iso)";
+      const voltar = i > 0 ? `abrirModalSlot(${i - 1})` : "guardarSlot();abrirModalDia(slotCtx.iso)";
 
       abrirModal(cabModal(`${i + 1}º Horário`, `${NOMES_DIA[d.getDay()]}, ${formatarDataBr(d)}`) + `
-        <div class="flex gap-2 mb-3">${aba("plano", "1. Planejamento Previsto", "bg-teal-700")}${aba("diario", "2. Registrar Diário", "bg-blue-700")}</div>
+        <div class="mb-3 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold px-3 py-2 text-center">Planejamento Previsto</div>
         <div class="flex items-center justify-center gap-2 mb-4">${passos}</div>
         <div class="space-y-3" oninput="wiz.sujo=true" onchange="wiz.sujo=true">
           <div><label class="${LBL}">Turma Atendida</label>
             <select id="m-turma" class="${INP}">${opcoes(TURMAS, h.turma, "Selecione a turma...")}</select></div>
           <div><label class="${LBL}">Componente Curricular</label>
-            <select id="m-comp" class="${INP}">${opcoes(plano ? COMPONENTES_PLANEJAMENTO : COMPONENTES_DIARIO, h.componente, "Selecione...")}</select></div>
-          <div><label class="${LBL}">${plano ? "Conteúdo Previsto *" : "Aula Ministrada / Conteúdo"}</label>
-            <input id="m-cont" type="text" value="${(h.conteudo || "").replace(/"/g, "&quot;")}" placeholder="${plano ? "Ex: Diagnóstica" : "Conteúdo trabalhado (ou motivo, se a turma não compareceu)"}" class="${INP}" /></div>
-          ${plano ? "" : `<div><label class="${LBL}">Observações desta Aula *</label>
-            <textarea id="m-fb" rows="3" placeholder="Andamento da aula, participação da turma ou ocorrências..." class="${INP}">${h.feedback || ""}</textarea></div>`}
+            <select id="m-comp" class="${INP}">${opcoes(COMPONENTES_PLANEJAMENTO, h.componente, "Selecione...")}</select></div>
+          <div><label class="${LBL}">Conteúdo Previsto *</label>
+            <input id="m-cont" type="text" value="${(h.conteudo || "").replace(/"/g, "&quot;")}" placeholder="Ex: Diagnóstica" class="${INP}" /></div>
         </div>
         <div class="flex flex-wrap justify-end gap-2 mt-4">
           <button type="button" onclick="${voltar}" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-50">← Voltar</button>
-          ${ultimo ? "" : `<button type="button" onclick="abrirModalSlot(${i + 1}, '${modo}')" class="px-3 py-2 rounded-lg border border-slate-800 text-slate-800 text-xs font-bold hover:bg-slate-50">Próximo horário →</button>`}
-          <button type="button" onclick="${plano ? "salvarPlanoDia()" : "registrarDiaCompleto()"}" class="px-4 py-2 rounded-lg text-white text-xs font-bold ${plano ? "bg-teal-700 hover:bg-teal-800" : "bg-blue-700 hover:bg-blue-800"}">${principal}</button>
+          ${ultimo ? "" : `<button type="button" onclick="abrirModalSlot(${i + 1})" class="px-3 py-2 rounded-lg border border-slate-800 text-slate-800 text-xs font-bold hover:bg-slate-50">Próximo horário →</button>`}
+          <button type="button" onclick="salvarPlanoDia()" class="px-4 py-2 rounded-lg text-white text-xs font-bold bg-teal-700 hover:bg-teal-800">${ultimo ? "Salvar dia completo" : "Salvar planejamento"}</button>
         </div>`);
     }
 
@@ -874,36 +890,8 @@
       const hs = wiz.plano.map(x => { const c = x.conteudo.trim();
         return { turma: x.turma, componente: x.componente, conteudo: (x.componente === "CT à disposição" && !c) ? "CT à disposição" : c }; });
       const falta = hs.findIndex(x => (x.turma || x.componente) && !x.conteudo);
-      if (falta >= 0) { alert(`${falta + 1}º horário: o campo "Conteúdo Previsto" é obrigatório.`); abrirModalSlot(falta, "plano"); return; }
+      if (falta >= 0) { alert(`${falta + 1}º horário: o campo "Conteúdo Previsto" é obrigatório.`); abrirModalSlot(falta); return; }
       salvarDiaPlano(slotCtx.iso, hs);
-    }
-
-    async function registrarDiaCompleto() {
-      guardarSlot();
-      const hs = wiz.diario.map(x => ({ ...x, conteudo: x.conteudo.trim(), feedback: x.feedback.trim() }));
-      const tem = x => x.turma || x.componente || x.conteudo;
-      if (!hs.some(tem)) { alert("Preencha ao menos um horário antes de registrar."); return; }
-      for (let n = 0; n < 5; n++) {
-        const x = hs[n];
-        if (!tem(x)) continue;
-        if (x.componente === "Turma não compareceu ao CT" && !x.conteudo) { alert(`${n + 1}º horário: informe o motivo pelo qual a turma não compareceu ao CT.`); abrirModalSlot(n, "diario"); return; }
-        const excecao = x.componente === "CT à disposição" || x.componente === "Turma não compareceu ao CT";
-        if (!excecao && !x.feedback) { alert(`${n + 1}º horário: o campo "Observações desta Aula" é obrigatório.`); abrirModalSlot(n, "diario"); return; }
-        if (x.componente === "CT à disposição" && !x.conteudo) x.conteudo = "CT à disposição (Sem aula ministrada)";
-      }
-      const st = document.getElementById("cal-status");
-      try {
-        await fetch(CONFIG_APIS_ESCOLAS[usuarioLogado.escola], {
-          method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ dataRegistro: new Date().toLocaleString("pt-BR"), data: slotCtx.iso, escola: usuarioLogado.escola, professor: usuarioLogado.nome, horarios: hs })
-        });
-        const kb = formatarDataBr(dataDeIso(slotCtx.iso)), arr = diariosProf[kb] || ["", "", "", "", ""];
-        hs.forEach((x, n) => { if (tem(x)) arr[n] = "registrado"; });
-        diariosProf[kb] = arr;
-        wiz.sujo = false; renderizarCalendario(); fecharModal();
-        st.className = "text-xs font-semibold text-emerald-700 mt-3";
-        st.textContent = `Diário de ${kb} registrado com sucesso.`;
-      } catch (e) { alert("Falha de conexão ao enviar o diário."); }
     }
 
     // =========================================================================
@@ -1156,6 +1144,13 @@
         });
         statusEnvio.textContent = `Registro enviado com sucesso para a planilha de ${escola}!`;
         statusEnvio.className = "text-xs font-bold text-emerald-700 text-center sm:text-left";
+
+        // Marca o dia (e os horários preenchidos) como "diário registrado" no calendário
+        const kb = formatarDataBr(dataDeIso(data));
+        const marcados = diariosProf[kb] || ["", "", "", "", ""];
+        horarios.forEach((h, n) => { if (h.turma || h.componente || h.conteudo || h.feedback) marcados[n] = "registrado"; });
+        diariosProf[kb] = marcados;
+        renderizarCalendario();
       } catch (err) {
         statusEnvio.textContent = "Falha de conexão ao enviar para a planilha.";
         statusEnvio.className = "text-xs font-bold text-amber-700 text-center sm:text-left";
