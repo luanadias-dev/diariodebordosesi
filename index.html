@@ -32,6 +32,9 @@
       }
     }
   </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased">
+
   <!-- CABEÇALHO -->
   <header class="bg-white border-b border-slate-200 shadow-sm w-full">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
@@ -108,6 +111,7 @@
     <div id="menu-professor" class="hidden mb-5 flex flex-wrap gap-2">
       <button id="tab-calendario" onclick="alternarAbaProfessor('calendario')">📅 Calendário</button>
       <button id="tab-diario" onclick="alternarAbaProfessor('diario')">Diário de Bordo (Dia da Aula)</button>
+      <button id="tab-diarioate" class="hidden" onclick="alternarAbaProfessor('diarioate')">📖 Diário do Professor</button>
       <button id="tab-horario" onclick="alternarAbaProfessor('horario')">🏫 Horário da Escola</button>
       <button id="tab-meuplan" onclick="alternarAbaProfessor('meuplan')">📋 <span id="tab-meuplan-txt">Meu Planejamento</span></button>
     </div>
@@ -290,6 +294,23 @@
       </div>
     </section>
 
+    <!-- DIÁRIO DO PROFESSOR (SOMENTE LEITURA — PERFIL ATE) -->
+    <section id="view-diarioate" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Somente consulta</span>
+            <h2 id="diarioate-titulo" class="text-base sm:text-lg font-extrabold text-slate-800">Diário de Bordo do Professor</h2>
+          </div>
+          <div class="flex gap-2 items-end w-full md:w-auto">
+            <select id="diarioate-data" onchange="renderizarDiarioAte()" class="flex-1 md:w-60 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600"></select>
+            <button type="button" onclick="carregarPlanosProf()" class="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Atualizar</button>
+          </div>
+        </div>
+        <div id="diarioate-conteudo" class="space-y-2"></div>
+      </div>
+    </section>
+
     <!-- MEU PLANEJAMENTO SEMANAL (VISUALIZAÇÃO DO PROFESSOR) -->
     <section id="view-meuplan" class="hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
@@ -336,39 +357,23 @@
     </div>
   </main>
 
-<!-- RODAPÉ -->
-<footer class="bg-white border-t border-slate-200 mt-8 py-5">
-  <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
-
-    <!-- Nome da ferramenta -->
-    <span class="font-semibold text-[#0B2A5B] tracking-wide">DIÁRIO DE BORDO DIGITAL</span>
-
-    <!-- Assinatura Iolux -->
-    <span class="flex items-center gap-2">
-      <svg width="18" height="18" viewBox="0 0 120 120" aria-hidden="true" focusable="false" class="shrink-0">
-        <g transform="rotate(28 72 46)">
-          <g fill="none" stroke-linecap="round" stroke-width="11">
-            <path d="M56 50 C52 64 62 74 56 88" stroke="#60A5FA"/>
-            <path d="M86 50 C90 62 81 70 87 82" stroke="#60A5FA"/>
-            <path d="M71 51 C67 66 79 76 72 92 C68 102 74 108 72 114" stroke="#0B2A5B"/>
-          </g>
-          <path d="M44 50 C44 28 56 14 72 14 C88 14 100 28 100 50 Z" fill="#1D4ED8"/>
-        </g>
-      </svg>
-      <span>
-        Desenvolvido por <b class="font-semibold text-[#0B2A5B]">Iolux</b>
-        <span class="opacity-60">·</span>
-        &copy; 2026 Luana Dias. Todos os direitos reservados.
-      </span>
-    </span>
-
-  </div>
-</footer>
+  <!-- RODAPÉ -->
+  <footer class="bg-white border-t border-slate-200 mt-8 py-5">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
+      <span class="font-semibold text-slate-700">DIÁRIO DE BORDO DIGITAL</span>
+      <span>&copy; 2026 Luana Dias. Todos os direitos reservados. · <b id="app-versao"></b></span>
+    </div>
+  </footer>
 
   <script>
     // =========================================================================
     // 1. COLE AQUI A URL /exec DA PLANILHA CENTRAL DE CREDENCIAIS
     // =========================================================================
+    // VERSÃO DO SISTEMA (aparece no rodapé) — altere a cada atualização
+    const VERSAO = "1.1.0";
+    const DATA_VERSAO = "04/12/2026";
+    document.getElementById("app-versao").textContent = `Versão ${VERSAO} (${DATA_VERSAO})`;
+
     const API_CREDENCIAIS = "https://script.google.com/macros/s/AKfycbxtN3Z2A6nFQskQLe9CzZKlbD5ojzGejqLthH6Xg-hR_k5tNgVCawqCpXyrDlydJ6dE/exec";
 
     // =========================================================================
@@ -464,6 +469,12 @@
     const profAlvo = () => ehAte() ? String(usuarioLogado.professor || "").trim() : usuarioLogado.nome;
 
     function iniciarSessaoUsuario() {
+      // Tolera diferença de acento/maiúscula entre o nome da escola na planilha de credenciais e no sistema.
+      if (usuarioLogado.perfil.toLowerCase() !== "admin") {
+        const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+        const k = Object.keys(CONFIG_APIS_ESCOLAS).find(n => norm(n) === norm(usuarioLogado.escola));
+        if (k) usuarioLogado.escola = k;
+      }
       document.getElementById("view-login").classList.add("hidden");
       document.getElementById("barra-usuario-logado").classList.remove("hidden");
       document.getElementById("info-usuario-nome").textContent = usuarioLogado.nome;
@@ -476,14 +487,17 @@
       } else if (ehAte()) {
         document.getElementById("menu-professor").classList.remove("hidden");
         document.getElementById("tab-diario").classList.add("hidden");
+        document.getElementById("tab-diarioate").classList.remove("hidden");
+        document.getElementById("diarioate-titulo").textContent = "Diário de Bordo" + (profAlvo() ? " · " + profAlvo() : "");
         document.getElementById("tab-meuplan-txt").textContent = "Planejamento do Professor";
         document.getElementById("meuplan-titulo").textContent = "Planejamento Semanal" + (profAlvo() ? " · " + profAlvo() : "");
-        document.getElementById("cal-sub").textContent = "Consulta do planejamento" + (profAlvo() ? " de " + profAlvo() : "") + ". Toque em um dia para ver os horários.";
+        document.getElementById("cal-sub").textContent = "Planejamento" + (profAlvo() ? " de " + profAlvo() : "") + ". Toque em um dia para planejar, marcar feriado/recesso ou ver o diário.";
         carregarPlanosProf();
         carregarHorarioEscola();
         alternarAbaProfessor("calendario");
       } else {
         document.getElementById("tab-diario").classList.remove("hidden");
+        document.getElementById("tab-diarioate").classList.add("hidden");
         document.getElementById("tab-meuplan-txt").textContent = "Meu Planejamento";
         document.getElementById("meuplan-titulo").textContent = "Meu Planejamento Semanal";
         document.getElementById("cal-sub").textContent = "Toque em um dia para planejar, marcar feriado/recesso ou registrar o diário";
@@ -508,6 +522,7 @@
       document.getElementById("view-professor").classList.add("hidden");
       document.getElementById("view-calendario").classList.add("hidden");
       document.getElementById("view-meuplan").classList.add("hidden");
+      document.getElementById("view-diarioate").classList.add("hidden");
       document.getElementById("view-horario").classList.add("hidden");
       hVersao = { atualizadoEm: "", responsavel: "" };
       horarioEscola = { ancora: "", grade: null };
@@ -523,7 +538,8 @@
         calendario: ["tab-calendario", "view-calendario", "bg-indigo-700"],
         diario: ["tab-diario", "view-professor", "bg-blue-700"],
         horario: ["tab-horario", "view-horario", "bg-indigo-700"],
-        meuplan: ["tab-meuplan", "view-meuplan", "bg-teal-700"]
+        meuplan: ["tab-meuplan", "view-meuplan", "bg-teal-700"],
+        diarioate: ["tab-diarioate", "view-diarioate", "bg-blue-700"]
       };
       Object.entries(abas).forEach(([k, [btn, view, cor]]) => {
         const ativo = k === aba;
@@ -531,9 +547,11 @@
         document.getElementById(btn).className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition " +
           (ativo ? cor + " text-white shadow-xs" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50");
         if (btn === "tab-diario" && ehAte()) document.getElementById(btn).classList.add("hidden");
+        if (btn === "tab-diarioate" && !ehAte()) document.getElementById(btn).classList.add("hidden");
       });
       if (aba === "diario") buscarPlanejamentoDoDia();
       if (aba === "meuplan") renderizarMeuPlanejamento();
+      if (aba === "diarioate") renderizarDiarioAte();
       if (aba === "horario") renderizarHorarioEscola();
     }
 
@@ -745,7 +763,7 @@
       const meu = profAlvo().toLowerCase();
       if (ehAte() && !meu) {
         document.getElementById("cal-status").className = "text-xs font-semibold text-red-600 mt-3";
-        document.getElementById("cal-status").textContent = "Seu perfil ainda não está vinculado a um professor. Procure a coordenação.";
+        document.getElementById("cal-status").textContent = "" + (usuarioLogado.professor === undefined ? "O script de credenciais ainda não foi atualizado (publique a Nova versão com o código novo)." : "Seu perfil ainda não está vinculado a um professor: preencha a coluna G da planilha de credenciais.");
         renderizarCalendario(); renderizarMeuPlanejamento(); return;
       }
       try {
@@ -755,7 +773,7 @@
         (j.planejamentos || []).filter(p => p.professor.trim().toLowerCase() === meu)
           .forEach(p => { planosProf[p.dataAula] = p.horarios || []; });
       } catch (e) { /* mantém o que já está em memória */ }
-      if (!ehAte()) try {
+      try {
         const r2 = await fetch(CONFIG_APIS_ESCOLAS[usuarioLogado.escola]);
         const j2 = await r2.json();
         diariosProf = {};
@@ -766,6 +784,28 @@
       } catch (e) { /* mantém o que já está em memória */ }
       renderizarCalendario();
       renderizarMeuPlanejamento();
+      if (ehAte()) renderizarDiarioAte();
+    }
+
+    // ---- Diário do professor vinculado (somente leitura, perfil ATE) ----
+    const escHtml = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function renderizarDiarioAte() {
+      const sel = document.getElementById("diarioate-data"), box = document.getElementById("diarioate-conteudo");
+      if (!sel || !box || !ehAte()) return;
+      if (!profAlvo()) { sel.innerHTML = ""; box.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">Seu perfil ainda não está vinculado a um professor.</div>`; return; }
+      const toIso = br => { const [d, m, a] = br.split("/"); return `${a}-${m}-${d}`; };
+      const datas = Object.keys(diariosProf).filter(br => (diariosProf[br] || []).some(horarioRegistrado)).sort((x, y) => toIso(y).localeCompare(toIso(x)));
+      if (!datas.length) { sel.innerHTML = `<option value="">Sem diários registrados</option>`; box.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">O professor vinculado ainda não registrou nenhum diário.</div>`; return; }
+      const atual = sel.value;
+      sel.innerHTML = datas.map(br => `<option value="${br}">${br}</option>`).join("");
+      sel.value = datas.includes(atual) ? atual : datas[0];
+      const hs = diariosProf[sel.value] || [];
+      box.innerHTML = [0, 1, 2, 3, 4].map(i => {
+        const t = hs[i], ok = horarioRegistrado(t);
+        return `<div class="rounded-xl border ${ok ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-slate-50"} px-3 py-2.5">
+          <div class="text-xs font-bold ${ok ? "text-emerald-800" : "text-slate-500"}">${i + 1}º horário</div>
+          <div class="text-xs whitespace-pre-line ${ok ? "text-slate-800" : "text-slate-400 italic"}">${ok ? escHtml(t) : "Sem registro"}</div></div>`;
+      }).join("");
     }
 
     function renderizarCalendario() {
@@ -820,7 +860,7 @@
       slotCtx.iso = iso;
       const d = dataDeIso(iso), pe = planoEfetivo(iso), hs = pe.hs, tipo = tipoDoDia(planosProf[formatarDataBr(d)]);
 
-      const ro = ehAte();
+      const ro = false; // ATE edita o planejamento como o professor
       const botoes = ro ? "" : Object.entries(ESPECIAIS).map(([nome, [emoji, c]]) => `
         <button type="button" onclick="marcarDia('${nome}')"
           class="rounded-xl border border-${c}-300 bg-${c}-50 text-${c}-800 text-xs font-bold py-2.5 hover:bg-${c}-100 transition ${tipo === nome ? "ring-2 ring-" + c + "-400" : ""}">
@@ -849,7 +889,7 @@
     }
 
     async function salvarDiaPlano(iso, hs) {
-      if (ehAte()) return;
+      if (ehAte() && !profAlvo()) { alert("Seu perfil ainda não está vinculado a um professor. Procure a coordenação."); return; }
       wiz.sujo = false;
       const d = dataDeIso(iso), st = document.getElementById("cal-status");
       planosProf[formatarDataBr(d)] = hs;
@@ -863,7 +903,7 @@
           method: "POST", mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            acao: "salvar_planejamento", escola: usuarioLogado.escola, professor: usuarioLogado.nome,
+            acao: "salvar_planejamento", escola: usuarioLogado.escola, professor: profAlvo(),
             dias: [{ data: iso, diaSemana: NOMES_DIA[d.getDay()], horarios: hs }]
           })
         });
@@ -893,7 +933,6 @@
     }
 
     function abrirModalSlot(i) {
-      if (ehAte()) return;
       if (document.getElementById("m-turma")) guardarSlot();
       iniciarWiz();
       wiz.idx = i;
@@ -1128,7 +1167,7 @@
       const chaves = [...semanas.keys()].sort().reverse();
       if (!chaves.length) {
         sel.innerHTML = `<option value="">Sem semanas registradas</option>`;
-        wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">${ehAte() ? (profAlvo() ? "O professor vinculado ainda não registrou nenhum planejamento." : "Seu perfil ainda não está vinculado a um professor.") : "Você ainda não registrou nenhum planejamento. Use a aba Calendário."}</div>`;
+        wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">${ehAte() ? (profAlvo() ? "O professor vinculado ainda não registrou nenhum planejamento." : (usuarioLogado.professor === undefined ? "O script de credenciais ainda não foi atualizado: publique a Nova versão com o código novo." : "Seu perfil ainda não está vinculado a um professor: preencha a coluna G da planilha de credenciais.")) : "Você ainda não registrou nenhum planejamento. Use a aba Calendário."}</div>`;
         return;
       }
       const atual = sel.value;
