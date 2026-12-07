@@ -389,8 +389,8 @@
     // 1. COLE AQUI A URL /exec DA PLANILHA CENTRAL DE CREDENCIAIS
     // =========================================================================
     // VERSÃO DO SISTEMA (aparece no rodapé) — altere a cada atualização
-    const VERSAO = "1.1.0";
-    const DATA_VERSAO = "04/12/2026";
+    const VERSAO = "1.2.0";
+    const DATA_VERSAO = "07/12/2026";
     document.getElementById("app-versao").textContent = `Versão ${VERSAO} (${DATA_VERSAO})`;
 
     const API_CREDENCIAIS = "https://script.google.com/macros/s/AKfycbxtN3Z2A6nFQskQLe9CzZKlbD5ojzGejqLthH6Xg-hR_k5tNgVCawqCpXyrDlydJ6dE/exec";
@@ -1136,13 +1136,79 @@
       renderizarHorarioAdmin();
     }
 
+    // ---- Documento (PDF) com o horário cadastrado por cada escola ----
+    const PDF_CORES = [["#dbeafe", "#1e40af"], ["#ede9fe", "#5b21b6"], ["#d1fae5", "#065f46"], ["#fef3c7", "#92400e"], ["#ffe4e6", "#9f1239"], ["#cffafe", "#155e75"], ["#ecfccb", "#3f6212"], ["#fae8ff", "#86198f"]];
+
+    function gerarPdfHorarios(escolas) {
+      const lista = escolas.filter(e => horariosAdmin[e]);
+      if (!lista.length) { alert("Nenhuma das escolas selecionadas tem horário cadastrado para exportar."); return; }
+      const nomesComp = Object.keys(CORES_COMP);
+      const corDe = n => { const i = nomesComp.indexOf(n); return i < 0 ? ["#f1f5f9", "#334155"] : PDF_CORES[i % PDF_CORES.length]; };
+      const hoje = new Date().toLocaleDateString("pt-BR") + " " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const legenda = nomesComp.map(n => { const [bg, fg] = corDe(n); return `<span class="chip" style="background:${bg};color:${fg}">${escHtml(n)}</span>`; }).join(" ");
+
+      const paginas = escolas.map(esc => {
+        const h = horariosAdmin[esc];
+        if (!h) return `<section class="pag"><h2>${escHtml(esc)}</h2><p class="vazio">Esta escola ainda não cadastrou o horário.</p></section>`;
+        const semanas = [0, 1, 2, 3].map(w => {
+          let linhas = "";
+          for (let i = 0; i < 5; i++) {
+            linhas += `<tr><th class="n">${i + 1}º</th>` + [0, 1, 2, 3, 4].map(d => {
+              const c = ((h.grade[w] || [])[d] || [])[i] || {};
+              if (!c.turma && !c.componente) return `<td class="v">—</td>`;
+              const [bg, fg] = corDe(c.componente);
+              return `<td><b>${escHtml(c.turma || "-")}</b><br><span class="chip" style="background:${bg};color:${fg}">${escHtml(c.componente || "-")}</span></td>`;
+            }).join("") + "</tr>";
+          }
+          return `<div class="sem"><h3>Semana ${w + 1}</h3><table><thead><tr><th></th>${DIAS_CURTOS.map(n => `<th>${n}</th>`).join("")}</tr></thead><tbody>${linhas}</tbody></table></div>`;
+        }).join("");
+        return `<section class="pag">
+          <div class="cab"><h2>${escHtml(esc)}</h2>
+            <p>Semana 1 começa em <b>${formatarDataBr(dataDeIso(h.ancora))}</b> · Atualizado em ${escHtml(h.atualizadoEm || "—")}${h.responsavel ? " por " + escHtml(h.responsavel) : ""}</p></div>
+          <div class="grade">${semanas}</div>
+          <div class="leg">${legenda}</div></section>`;
+      }).join("");
+
+      const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horário das escolas</title><style>
+        @page { size: A4 landscape; margin: 10mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; }
+        .pag { page-break-after: always; }
+        .pag:last-child { page-break-after: auto; }
+        .topo { font-size: 9px; color: #64748b; margin-bottom: 4px; }
+        .cab h2, section > h2 { font-size: 16px; margin: 0 0 2px; color: #1e3a8a; }
+        .cab p { font-size: 10px; margin: 0 0 8px; color: #475569; }
+        .vazio { font-size: 12px; color: #64748b; }
+        .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+        .sem h3 { font-size: 11px; margin: 0 0 3px; color: #3730a3; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 1px solid #cbd5e1; text-align: center; padding: 3px 2px; font-size: 9px; line-height: 1.25; }
+        thead th { background: #eef2ff; font-size: 8px; text-transform: uppercase; }
+        th.n { background: #eef2ff; width: 22px; }
+        td.v { color: #cbd5e1; }
+        .chip { display: inline-block; padding: 1px 5px; border-radius: 8px; font-size: 8px; font-weight: bold; }
+        .leg { margin-top: 8px; font-size: 8px; }
+        .rod { margin-top: 6px; font-size: 8px; color: #94a3b8; }
+      </style></head><body>${paginas}</body></html>`.replace(/<section class="pag">/g, `<section class="pag"><div class="topo">Diário de Bordo Digital · Horário das escolas · gerado em ${hoje}</div>`);
+
+      const fr = document.createElement("iframe");
+      fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+      document.body.appendChild(fr);
+      fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+      setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 400);
+    }
+
     function renderizarHorarioAdmin() {
       const wrap = document.getElementById("admin-horario-wrapper"), h = horariosAdmin[escolaFiltroAtiva];
       const resumo = ESCOLAS.map(esc => { const ok = horariosAdmin[esc], err = errosAdmin[esc];
         const cls = ok ? "bg-emerald-100 text-emerald-800" : (err ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500");
         return `<button type="button" onclick="selecionarEscolaAdmin('${esc}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cls}">${ok ? "✔" : (err ? "⚠" : "•")} ${esc}${ok ? "" : (err ? " (erro)" : " (pendente)")}</button>`; }).join("");
+      const barraPdf = `<div class="flex flex-wrap items-center gap-2 mb-4">
+        <button type="button" onclick="gerarPdfHorarios(ESCOLAS)" class="px-3.5 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">📄 Gerar PDF de todas as escolas</button>
+        <button type="button" onclick="gerarPdfHorarios([escolaFiltroAtiva])" class="px-3.5 py-2 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-xs font-bold">📄 PDF só de ${escHtml(escolaFiltroAtiva)}</button>
+        <span class="text-[11px] text-slate-500">Na janela que abrir, escolha "Salvar como PDF" como destino.</span></div>`;
       if (!h) {
-        wrap.innerHTML = `<div class="flex flex-wrap gap-1.5 mb-4">${resumo}</div>
+        wrap.innerHTML = `<div class="flex flex-wrap gap-1.5 mb-4">${resumo}</div>${barraPdf}
           ${errosAdmin[escolaFiltroAtiva]
             ? `<div class="p-5 text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl"><b>Não foi possível ler o horário de ${escolaFiltroAtiva}.</b><br>${errosAdmin[escolaFiltroAtiva]}</div>`
             : `<div class="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl">${escolaFiltroAtiva} ainda não cadastrou o horário.<br><span class="text-slate-400">O script respondeu normalmente, mas não há horário gravado. Se já foi cadastrado, confira se existe a aba "Horário Escola" na planilha desta escola.</span></div>`}`;
@@ -1163,7 +1229,7 @@
               <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-${cor}-100 text-${cor}-800">${c.componente || "-"}</span></td>`; }).join("") + "</tr>";
       }
       const legenda = Object.entries(CORES_COMP).map(([n, c]) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-${c}-100 text-${c}-800">${n}</span>`).join(" ");
-      wrap.innerHTML = `<div class="flex flex-wrap gap-1.5 mb-4">${resumo}</div>
+      wrap.innerHTML = `<div class="flex flex-wrap gap-1.5 mb-4">${resumo}</div>${barraPdf}
         <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div><span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Horário CT</span>
