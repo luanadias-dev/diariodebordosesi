@@ -346,6 +346,7 @@
         <div id="horario-editor"></div>
         <div class="flex items-center gap-3">
           <button type="button" onclick="salvarHorarioEscola()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Salvar Horário da Escola</button>
+          <button type="button" onclick="pdfHorarioMinhaEscola()" class="px-4 py-2.5 rounded-xl border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-xs font-bold">📄 Gerar PDF do horário</button>
           <span id="h-status" class="text-xs font-semibold text-slate-500"></span>
         </div>
       </div>
@@ -389,8 +390,8 @@
     // 1. COLE AQUI A URL /exec DA PLANILHA CENTRAL DE CREDENCIAIS
     // =========================================================================
     // VERSÃO DO SISTEMA (aparece no rodapé) — altere a cada atualização
-    const VERSAO = "1.2.0";
-    const DATA_VERSAO = "07/12/2026";
+    const VERSAO = "1.3.0";
+    const DATA_VERSAO = "08/12/2026";
     document.getElementById("app-versao").textContent = `Versão ${VERSAO} (${DATA_VERSAO})`;
 
     const API_CREDENCIAIS = "https://script.google.com/macros/s/AKfycbxtN3Z2A6nFQskQLe9CzZKlbD5ojzGejqLthH6Xg-hR_k5tNgVCawqCpXyrDlydJ6dE/exec";
@@ -1196,6 +1197,14 @@
       document.body.appendChild(fr);
       fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
       setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 400);
+    }
+
+    // PDF do horário da própria escola (professor e ATE): usa o horário já salvo na planilha.
+    function pdfHorarioMinhaEscola() {
+      const esc = usuarioLogado && usuarioLogado.escola;
+      if (!esc || !horarioEscola.grade || !horarioEscola.ancora) { alert("O horário da sua escola ainda não foi cadastrado e salvo."); return; }
+      horariosAdmin[esc] = { ancora: horarioEscola.ancora, grade: horarioEscola.grade, atualizadoEm: hVersao.atualizadoEm, responsavel: hVersao.responsavel };
+      gerarPdfHorarios([esc]);
     }
 
     function renderizarHorarioAdmin() {
